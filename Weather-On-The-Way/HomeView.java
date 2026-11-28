@@ -1,6 +1,8 @@
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
@@ -15,9 +17,9 @@ import javafx.scene.text.FontWeight;
 /**
  * Initial window of the application.
  *
- * <p>The view reserves space for the trip-creation and stop-editing areas.
- * Those areas are placeholders for now; no trip data is collected or passed
- * to the domain layer.</p>
+ * <p>The trip-creation area collects a starting city for now. Destination,
+ * stops, and the remaining trip fields are placeholders. No trip data is
+ * stored or passed to the domain layer yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -33,6 +35,9 @@ public class HomeView extends StackPane {
                     + "-fx-border-color: rgba(148,163,184,0.28);"
                     + "-fx-border-radius: 20;"
                     + "-fx-effect: dropshadow(gaussian, rgba(15,42,71,0.12), 30, 0.08, 0, 12);";
+
+    private final TextField startingCityField = new TextField();
+    private final Label tripCreationMessage = new Label();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
@@ -233,19 +238,79 @@ public class HomeView extends StackPane {
         HBox header = createCardHeader(
                 "01",
                 "Trip Creation",
-                "Start with the trip essentials. The full form will live here.");
+                "Enter the starting city to begin. Destination and stops come next.");
 
-        VBox fields = new VBox(9,
-                createFieldRow("Trip name"),
-                createFieldRow("Start city"),
-                createFieldRow("Destination"),
-                createFieldRow("Travel details"));
+        Label startingCityLabel = new Label("Starting city");
+        startingCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        startingCityLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
 
-        Label note = createCardNote("Placeholder - form controls are not wired yet.");
-        VBox.setVgrow(fields, Priority.ALWAYS);
+        startingCityField.setPromptText("e.g. Vancouver");
+        startingCityField.setPrefHeight(40);
+        startingCityField.setMaxWidth(Double.MAX_VALUE);
+        startingCityField.setFont(Font.font(FONT_FAMILY, 14));
+        startingCityField.setStyle("-fx-background-color: #f7fafd;"
+                + "-fx-background-radius: 10;"
+                + "-fx-border-color: #d7e5f2;"
+                + "-fx-border-radius: 10;"
+                + "-fx-padding: 9 12 9 12;"
+                + "-fx-text-fill: " + COLOR_INK + ";"
+                + "-fx-prompt-text-fill: #9fb3c8;");
 
-        card.getChildren().addAll(header, fields, note);
+        Label hint = new Label("This is where the route will start.");
+        hint.setFont(Font.font(FONT_FAMILY, 10));
+        hint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+
+        Button createTripButton = new Button("Create Trip");
+        createTripButton.setDefaultButton(true);
+        createTripButton.setPrefHeight(40);
+        createTripButton.setMaxWidth(Double.MAX_VALUE);
+        createTripButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        createTripButton.setStyle("-fx-background-color: linear-gradient(to right, #0ea5e9, #2563eb);"
+                + "-fx-background-radius: 10;"
+                + "-fx-text-fill: white;"
+                + "-fx-cursor: hand;"
+                + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.25), 12, 0.08, 0, 4);");
+        createTripButton.setOnAction(event -> handleCreateTrip());
+
+        tripCreationMessage.setWrapText(true);
+        tripCreationMessage.setFont(Font.font(FONT_FAMILY, 10));
+        tripCreationMessage.setManaged(false);
+        tripCreationMessage.setVisible(false);
+
+        VBox form = new VBox(9, startingCityLabel, startingCityField, hint, createTripButton,
+                tripCreationMessage);
+        VBox.setVgrow(form, Priority.ALWAYS);
+
+        card.getChildren().addAll(header, form);
         return card;
+    }
+
+    /**
+     * UI-only action for the current step. It validates the starting-city
+     * field and shows feedback. The Coordinator call will be added once the
+     * destination field and Coordinator class are available.
+     */
+    private void handleCreateTrip() {
+        String startingCity = startingCityField.getText() == null
+                ? ""
+                : startingCityField.getText().trim();
+
+        if (startingCity.isEmpty()) {
+            showTripCreationMessage("Enter a starting city to continue.", true);
+            startingCityField.requestFocus();
+            return;
+        }
+
+        showTripCreationMessage(
+                "Starting city entered: " + startingCity + ". Trip creation will be connected next.",
+                false);
+    }
+
+    private void showTripCreationMessage(String text, boolean isError) {
+        tripCreationMessage.setText(text);
+        tripCreationMessage.setManaged(true);
+        tripCreationMessage.setVisible(true);
+        tripCreationMessage.setStyle("-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
     }
 
     private VBox createStopsCard() {
@@ -316,27 +381,6 @@ public class HomeView extends StackPane {
         HBox header = new HBox(11, stepBadge, text);
         header.setAlignment(Pos.TOP_LEFT);
         return header;
-    }
-
-    private HBox createFieldRow(String labelText) {
-        Label label = new Label(labelText);
-        label.setFont(Font.font(FONT_FAMILY, 11));
-        label.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-        label.setMinWidth(102);
-        label.setPrefWidth(102);
-
-        Region field = new Region();
-        field.setPrefHeight(34);
-        field.setMaxWidth(Double.MAX_VALUE);
-        field.setStyle("-fx-background-color: #f4f8fc;"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: #e3edf6;"
-                + "-fx-border-radius: 10;");
-        HBox.setHgrow(field, Priority.ALWAYS);
-
-        HBox row = new HBox(12, label, field);
-        row.setAlignment(Pos.CENTER_LEFT);
-        return row;
     }
 
     private HBox createStopRow(String number) {

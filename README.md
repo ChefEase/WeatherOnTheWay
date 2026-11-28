@@ -193,8 +193,8 @@ All files live in `Weather-On-The-Way/` with **no `package` declaration**.
 |---|---|---|
 | `MainApp.java` | Created | BlueJ-friendly launcher; calls `Application.launch(...)` |
 | `WeatherOnTheWayApp.java` | Created | JavaFX `Application`; builds the initial window; will create the single `Coordinator` when the domain layer is available |
-| `HomeView.java` | Created | Initial window; title and reserved placeholder areas for trip creation and stops |
-| `TripCreationView.java` | Planned | Trip form: trip name, start, destination, travel details, variability |
+| `HomeView.java` | Created | Initial window; starting-city label, text field, and UI-only “Create Trip” action; stop area remains a placeholder |
+| `TripCreationView.java` | Planned | Remaining trip fields: trip name, destination, travel details, variability |
 | `AddStopsView.java` | Planned | Add/remove/reorder stops; validates input |
 | `TripDraft.java` | Planned | UI-only form data holder; no domain logic |
 | `StopRow.java` or equivalent | Planned | UI row model for one stop, if needed |
