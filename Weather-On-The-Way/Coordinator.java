@@ -1,9 +1,16 @@
 /**
  * Minimal Coordinator stub for the current UI step.
  *
- * <p>This class only supports the Create Trip and Add Stop wiring. Trip
- * storage, stops, weather, and arrival calculations are not implemented
- * here.</p>
+ * <p>This class supports the Create Trip wiring and the Add Stop sequence.
+ * Trip storage, travel details, weather, and arrival calculations are not
+ * implemented here.</p>
+ *
+ * <p><strong>Contract note:</strong> {@code FinalClassDiagram.pdf} does not
+ * list any stop method on Coordinator. {@link #addStop(String, int)} follows
+ * the older ADD STOP sequence ({@code UI -> Coordinator.addStop(cityName,
+ * duration)}) so the UI can be exercised, but it is a temporary dummy and
+ * must be replaced by the approved Coordinator/domain methods before real
+ * stop data is stored.</p>
  */
 public class Coordinator {
 
@@ -19,15 +26,18 @@ public class Coordinator {
     }
 
     /**
-     * Dummy stop addition used by the stops UI.
+     * Dummy stop-duration update used by the stops UI.
+     *
+     * <p>Mirrors the ADD STOP sequence call
+     * {@code addStop(cityName, duration)}. The duration here is the
+     * <em>stop</em> duration in minutes, not the travel duration.</p>
      *
      * @param stopCity user-entered stop city
-     * @param travelHours travel duration to the stop, in hours
      * @param stopMinutes stop duration, in minutes
      * @return a dummy response for the UI to display
      */
-    public String addStop(String stopCity, double travelHours, int stopMinutes) {
-        return "Coordinator received stop: " + stopCity + " ("
-                + travelHours + " h travel, " + stopMinutes + " min stop).";
+    public String addStop(String stopCity, int stopMinutes) {
+        return "Coordinator received stop: " + stopCity
+                + " (" + stopMinutes + " min stop).";
     }
 }

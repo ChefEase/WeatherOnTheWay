@@ -22,9 +22,10 @@ import javafx.scene.text.FontWeight;
  *
  * <p>The trip-creation area collects a starting city and passes it to
  * {@link Coordinator#initTrip(String, String)}. The stops area collects a
- * stop city, travel time, and stop time and passes them to
- * {@link Coordinator#addStop(String, double, int)}. No trip data is stored
- * yet.</p>
+ * stop city, travel time, and stop time. The stop time is passed to
+ * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
+ * sequence. Travel time remains UI-only because the approved diagram has no
+ * Coordinator method for it. No trip data is stored yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -334,7 +335,7 @@ public class HomeView extends StackPane {
         HBox header = createCardHeader(
                 "02",
                 "Stops",
-                "Add a city with travel time and stop time.");
+                "Add a city with travel time, then record its stop duration.");
 
         GridPane inputs = new GridPane();
         inputs.setHgap(8);
@@ -386,7 +387,7 @@ public class HomeView extends StackPane {
                 header,
                 form,
                 stopList,
-                createCardNote("UI only - stops are not saved."));
+                createCardNote("Travel duration is UI-only - no approved Coordinator method exists for it."));
         return card;
     }
 
@@ -405,7 +406,12 @@ public class HomeView extends StackPane {
     }
 
     /**
-     * Passes the stop city and durations to the Coordinator as entered.
+     * Reads the entered stop city, travel duration, and stop duration.
+     *
+     * <p>Only the stop city and stop duration are sent to the Coordinator,
+     * matching the ADD STOP sequence. The travel duration is validated and
+     * kept in the UI-only stop list because the approved design has no
+     * Coordinator method for it.</p>
      */
     private void handleAddStop() {
         String stopCity = stopCityField.getText() == null
@@ -444,7 +450,7 @@ public class HomeView extends StackPane {
             return;
         }
 
-        String coordinatorResponse = coordinator.addStop(stopCity, travelHours, stopMinutes);
+        String coordinatorResponse = coordinator.addStop(stopCity, stopMinutes);
         stopEntries.add(stopCity + " | " + travelHours + " h travel | " + stopMinutes + " min stop");
         showStopMessage(coordinatorResponse, false);
 
@@ -504,6 +510,8 @@ public class HomeView extends StackPane {
         Label note = new Label(text);
         note.setFont(Font.font(FONT_FAMILY, 10));
         note.setStyle("-fx-text-fill: " + COLOR_FAINT + ";");
+        note.setWrapText(true);
+        note.setMaxWidth(Double.MAX_VALUE);
         return note;
     }
 

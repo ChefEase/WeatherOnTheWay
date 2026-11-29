@@ -18,7 +18,8 @@ The implementation must follow **`FinalClassDiagram.pdf`** (the approved final c
 - `EnvCanConnector` / `WeatherNetworkConnector`
 - `WebsiteConnector`
 - `UI → Trip` or `UI → ForecastPlan` direct calls
-- the older `addCity(...)`, `addOrigin(...)`, `addStop(cityName, duration)` methods
+- the older `addCity(...)` and `addOrigin(...)` methods
+- the older `addStop(cityName, duration)` method, **except** for the temporary dummy wiring documented in section 6
 
 Weather access goes through **`WeatherService`** only.
 
@@ -140,12 +141,22 @@ UI -> Coordinator.saveTrip(trip, tripName)                   [Trip reference/nam
 
 ### Add-stops view
 
-- Collect stop city names.
-- Optionally collect stop duration **only if** the missing `stopDuration` path is approved (section 7).
-- Show the stops in route order.
-- Allow add/remove/reorder.
-- Validate that a city is not blank and is not a duplicate.
-- Delegate the committed stops to `Coordinator`; do not modify `Trip` from the UI.
+Current implementation:
+
+- Collects `City`, `Travel (h)`, and `Stop (min)`.
+- Reads and validates all three user-entered values.
+- Sends only the stop city and stop duration to `Coordinator.addStop(stopCity, stopMinutes)`, matching the older ADD STOP sequence `addStop(cityName, duration)`.
+- Keeps the travel duration in the UI-only stop list, for example `Moncton | 1.5 h travel | 20 min stop`.
+- Displays the Coordinator dummy response and an explicit note that travel duration is UI-only.
+
+Missing Coordinator dependencies (reported, not invented):
+
+- No `Coordinator.addIntermediateCity(cityName)` delegate for `Trip.addIntermediateCity(cityName)`.
+- No `Coordinator.setTravelDetails(duration, timeZoneDiff)` delegate, so the travel duration cannot be committed.
+- No approved setter/constructor for `RouteSegment.stopDuration`, so `Coordinator.addStop(...)` remains a temporary dummy.
+- The older ADD CITY sequence uses `Coordinator.addCity(cityName, travelTime, tzChange)`, which is not part of the approved final diagram.
+
+The add-stops screen must not bypass `Coordinator` and must not add these methods silently. Once the contract gaps in section 7 are approved, replace the UI-only travel duration and the temporary `addStop(...)` call with the approved Coordinator operations.
 
 ## 7. Blocking gaps in the approved diagram
 
@@ -193,7 +204,7 @@ All files live in `Weather-On-The-Way/` with **no `package` declaration**.
 |---|---|---|
 | `MainApp.java` | Created | BlueJ-friendly launcher; calls `Application.launch(...)` |
 | `WeatherOnTheWayApp.java` | Created | JavaFX `Application`; builds the initial window |
-| `HomeView.java` | Created | Initial window; starting-city form, Create Trip action, and Add Stop form with a UI-only stop list; calls `Coordinator` dummy methods |
+| `HomeView.java` | Created | Initial window; starting-city form, Create Trip action, and Add Stop form with a UI-only stop list; sends stop city and stop duration to `Coordinator.addStop(...)` and keeps travel duration UI-only |
 | `TripCreationView.java` | Planned | Remaining trip fields: trip name, destination, travel details, variability |
 | `AddStopsView.java` | Planned | May extract the stop form from `HomeView` later |
 | `TripDraft.java` | Planned | UI-only form data holder; no domain logic |
@@ -201,7 +212,7 @@ All files live in `Weather-On-The-Way/` with **no `package` declaration**.
 
 ### Domain files (contract/dependency)
 
-`Coordinator.java` is currently a minimal stub supporting `initTrip` and `addStop` with dummy responses. The remaining classes are owned by other team members and should not be implemented here:
+`Coordinator.java` is currently a minimal stub supporting `initTrip` and `addStop(String, int)` with dummy responses. `addStop` mirrors the older ADD STOP sequence and is explicitly temporary until the final-diagram gap is resolved. The remaining classes are owned by other team members and should not be implemented here:
 
 - `Trip.java`
 - `Schedule.java`

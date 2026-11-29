@@ -1,7 +1,10 @@
 #BlueJ class context
 comment0.target=Coordinator
-comment0.text=\r\n\ Minimal\ Coordinator\ stub\ for\ the\ current\ UI\ step.\r\n\r\n\ <p>This\ class\ only\ supports\ the\ Create\ Trip\ wiring.\ Trip\ storage,\ stops,\r\n\ weather,\ and\ arrival\ calculations\ are\ not\ implemented\ here.</p>\r\n
+comment0.text=\r\n\ Minimal\ Coordinator\ stub\ for\ the\ current\ UI\ step.\r\n\r\n\ <p>This\ class\ only\ supports\ the\ Create\ Trip\ and\ Add\ Stop\ wiring.\ Trip\r\n\ storage,\ stops,\ weather,\ and\ arrival\ calculations\ are\ not\ implemented\r\n\ here.</p>\r\n
 comment1.params=startCity\ destCity
 comment1.target=java.lang.String\ initTrip(java.lang.String,\ java.lang.String)
 comment1.text=\r\n\ Dummy\ trip\ initialisation\ used\ by\ the\ trip-creation\ UI.\r\n\r\n\ @param\ startCity\ user-entered\ starting\ city\r\n\ @param\ destCity\ destination\ placeholder;\ not\ implemented\ yet\r\n\ @return\ a\ dummy\ response\ for\ the\ UI\ to\ display\r\n
-numComments=2
+comment2.params=stopCity\ travelHours\ stopMinutes
+comment2.target=java.lang.String\ addStop(java.lang.String,\ double,\ int)
+comment2.text=\r\n\ Dummy\ stop\ addition\ used\ by\ the\ stops\ UI.\r\n\r\n\ @param\ stopCity\ user-entered\ stop\ city\r\n\ @param\ travelHours\ travel\ duration\ to\ the\ stop,\ in\ hours\r\n\ @param\ stopMinutes\ stop\ duration,\ in\ minutes\r\n\ @return\ a\ dummy\ response\ for\ the\ UI\ to\ display\r\n
+numComments=3
