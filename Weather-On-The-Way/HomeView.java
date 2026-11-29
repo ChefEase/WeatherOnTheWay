@@ -17,9 +17,9 @@ import javafx.scene.text.FontWeight;
 /**
  * Initial window of the application.
  *
- * <p>The trip-creation area collects a starting city for now. Destination,
- * stops, and the remaining trip fields are placeholders. No trip data is
- * stored or passed to the domain layer yet.</p>
+ * <p>The trip-creation area collects a starting city and passes it to
+ * {@link Coordinator#initTrip(String, String)}. Destination, stops, and the
+ * remaining trip fields are placeholders. No trip data is stored yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -36,6 +36,7 @@ public class HomeView extends StackPane {
                     + "-fx-border-radius: 20;"
                     + "-fx-effect: dropshadow(gaussian, rgba(15,42,71,0.12), 30, 0.08, 0, 12);";
 
+    private final Coordinator coordinator = new Coordinator();
     private final TextField startingCityField = new TextField();
     private final Label tripCreationMessage = new Label();
 
@@ -286,9 +287,7 @@ public class HomeView extends StackPane {
     }
 
     /**
-     * UI-only action for the current step. It validates the starting-city
-     * field and shows feedback. The Coordinator call will be added once the
-     * destination field and Coordinator class are available.
+     * Passes the entered starting city to the Coordinator.
      */
     private void handleCreateTrip() {
         String startingCity = startingCityField.getText() == null
@@ -301,9 +300,9 @@ public class HomeView extends StackPane {
             return;
         }
 
-        showTripCreationMessage(
-                "Starting city entered: " + startingCity + ". Trip creation will be connected next.",
-                false);
+        // TODO: pass the destination city once that input is implemented.
+        String coordinatorResponse = coordinator.initTrip(startingCity, "");
+        showTripCreationMessage(coordinatorResponse, false);
     }
 
     private void showTripCreationMessage(String text, boolean isError) {
