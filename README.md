@@ -193,15 +193,15 @@ All files live in `Weather-On-The-Way/` with **no `package` declaration**.
 |---|---|---|
 | `MainApp.java` | Created | BlueJ-friendly launcher; calls `Application.launch(...)` |
 | `WeatherOnTheWayApp.java` | Created | JavaFX `Application`; builds the initial window |
-| `HomeView.java` | Created | Initial window; starting-city label, text field, and “Create Trip” action wired to `Coordinator.initTrip(...)`; stop area remains a placeholder |
+| `HomeView.java` | Created | Initial window; starting-city form, Create Trip action, and Add Stop form with a UI-only stop list; calls `Coordinator` dummy methods |
 | `TripCreationView.java` | Planned | Remaining trip fields: trip name, destination, travel details, variability |
-| `AddStopsView.java` | Planned | Add/remove/reorder stops; validates input |
+| `AddStopsView.java` | Planned | May extract the stop form from `HomeView` later |
 | `TripDraft.java` | Planned | UI-only form data holder; no domain logic |
 | `StopRow.java` or equivalent | Planned | UI row model for one stop, if needed |
 
 ### Domain files (contract/dependency)
 
-`Coordinator.java` is currently a minimal stub created for the Create Trip wiring. The remaining classes are owned by other team members and should not be implemented here:
+`Coordinator.java` is currently a minimal stub supporting `initTrip` and `addStop` with dummy responses. The remaining classes are owned by other team members and should not be implemented here:
 
 - `Trip.java`
 - `Schedule.java`

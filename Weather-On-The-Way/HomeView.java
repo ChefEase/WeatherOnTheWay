@@ -1,7 +1,10 @@
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -18,8 +21,10 @@ import javafx.scene.text.FontWeight;
  * Initial window of the application.
  *
  * <p>The trip-creation area collects a starting city and passes it to
- * {@link Coordinator#initTrip(String, String)}. Destination, stops, and the
- * remaining trip fields are placeholders. No trip data is stored yet.</p>
+ * {@link Coordinator#initTrip(String, String)}. The stops area collects a
+ * stop city, travel time, and stop time and passes them to
+ * {@link Coordinator#addStop(String, double, int)}. No trip data is stored
+ * yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -36,9 +41,31 @@ public class HomeView extends StackPane {
                     + "-fx-border-radius: 20;"
                     + "-fx-effect: dropshadow(gaussian, rgba(15,42,71,0.12), 30, 0.08, 0, 12);";
 
+    private static final String INPUT_STYLE =
+            "-fx-background-color: #f7fafd;"
+                    + "-fx-background-radius: 10;"
+                    + "-fx-border-color: #d7e5f2;"
+                    + "-fx-border-radius: 10;"
+                    + "-fx-padding: 9 12 9 12;"
+                    + "-fx-text-fill: " + COLOR_INK + ";"
+                    + "-fx-prompt-text-fill: #9fb3c8;";
+
+    private static final String PRIMARY_BUTTON_STYLE =
+            "-fx-background-color: linear-gradient(to right, #0ea5e9, #2563eb);"
+                    + "-fx-background-radius: 10;"
+                    + "-fx-text-fill: white;"
+                    + "-fx-cursor: hand;"
+                    + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.25), 12, 0.08, 0, 4);";
+
     private final Coordinator coordinator = new Coordinator();
     private final TextField startingCityField = new TextField();
     private final Label tripCreationMessage = new Label();
+
+    private final TextField stopCityField = new TextField();
+    private final TextField travelDurationField = new TextField();
+    private final TextField stopDurationField = new TextField();
+    private final Label stopMessage = new Label();
+    private final ObservableList<String> stopEntries = FXCollections.observableArrayList();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
@@ -249,13 +276,7 @@ public class HomeView extends StackPane {
         startingCityField.setPrefHeight(40);
         startingCityField.setMaxWidth(Double.MAX_VALUE);
         startingCityField.setFont(Font.font(FONT_FAMILY, 14));
-        startingCityField.setStyle("-fx-background-color: #f7fafd;"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: #d7e5f2;"
-                + "-fx-border-radius: 10;"
-                + "-fx-padding: 9 12 9 12;"
-                + "-fx-text-fill: " + COLOR_INK + ";"
-                + "-fx-prompt-text-fill: #9fb3c8;");
+        startingCityField.setStyle(INPUT_STYLE);
 
         Label hint = new Label("This is where the route will start.");
         hint.setFont(Font.font(FONT_FAMILY, 10));
@@ -266,11 +287,7 @@ public class HomeView extends StackPane {
         createTripButton.setPrefHeight(40);
         createTripButton.setMaxWidth(Double.MAX_VALUE);
         createTripButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        createTripButton.setStyle("-fx-background-color: linear-gradient(to right, #0ea5e9, #2563eb);"
-                + "-fx-background-radius: 10;"
-                + "-fx-text-fill: white;"
-                + "-fx-cursor: hand;"
-                + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.25), 12, 0.08, 0, 4);");
+        createTripButton.setStyle(PRIMARY_BUTTON_STYLE);
         createTripButton.setOnAction(event -> handleCreateTrip());
 
         tripCreationMessage.setWrapText(true);
@@ -317,30 +334,131 @@ public class HomeView extends StackPane {
         HBox header = createCardHeader(
                 "02",
                 "Stops",
-                "Intermediate cities will be added and reordered here.");
+                "Add a city with travel time and stop time.");
 
-        VBox route = new VBox(9,
-                createStopRow("1"),
-                createStopRow("2"),
-                createStopRow("3"));
+        GridPane inputs = new GridPane();
+        inputs.setHgap(8);
 
-        Label addStop = new Label("Add-stop control coming next");
-        addStop.setMaxWidth(Double.MAX_VALUE);
-        addStop.setAlignment(Pos.CENTER);
-        addStop.setPadding(new Insets(8, 10, 8, 10));
-        addStop.setFont(Font.font(FONT_FAMILY, 11));
-        addStop.setStyle("-fx-text-fill: " + COLOR_FAINT + ";"
-                + "-fx-background-color: rgba(244,248,252,0.85);"
+        ColumnConstraints cityColumn = new ColumnConstraints();
+        cityColumn.setPercentWidth(40);
+        cityColumn.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints travelColumn = new ColumnConstraints();
+        travelColumn.setPercentWidth(30);
+        travelColumn.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints stopColumn = new ColumnConstraints();
+        stopColumn.setPercentWidth(30);
+        stopColumn.setHgrow(Priority.ALWAYS);
+
+        inputs.getColumnConstraints().addAll(cityColumn, travelColumn, stopColumn);
+        inputs.add(createStopField("City", stopCityField, "Moncton"), 0, 0);
+        inputs.add(createStopField("Travel (h)", travelDurationField, "1.5"), 1, 0);
+        inputs.add(createStopField("Stop (min)", stopDurationField, "20"), 2, 0);
+
+        Button addStopButton = new Button("Add Stop");
+        addStopButton.setPrefHeight(38);
+        addStopButton.setMaxWidth(Double.MAX_VALUE);
+        addStopButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        addStopButton.setStyle(PRIMARY_BUTTON_STYLE);
+        addStopButton.setOnAction(event -> handleAddStop());
+
+        stopMessage.setWrapText(true);
+        stopMessage.setFont(Font.font(FONT_FAMILY, 10));
+        stopMessage.setManaged(false);
+        stopMessage.setVisible(false);
+
+        ListView<String> stopList = new ListView<>(stopEntries);
+        stopList.setPrefHeight(100);
+        stopList.setMaxWidth(Double.MAX_VALUE);
+        stopList.setPlaceholder(new Label("No stops added yet."));
+        stopList.setStyle("-fx-background-color: #f7fafd;"
                 + "-fx-background-radius: 10;"
-                + "-fx-border-color: #c5d9ec;"
+                + "-fx-border-color: #d7e5f2;"
                 + "-fx-border-radius: 10;"
-                + "-fx-border-style: dashed;");
+                + "-fx-padding: 4;"
+                + "-fx-control-inner-background: #f7fafd;");
+        VBox.setVgrow(stopList, Priority.ALWAYS);
 
-        Label note = createCardNote("Placeholder - the stop list is not editable yet.");
-        VBox.setVgrow(route, Priority.ALWAYS);
+        VBox form = new VBox(8, inputs, addStopButton, stopMessage);
 
-        card.getChildren().addAll(header, route, addStop, note);
+        card.getChildren().addAll(
+                header,
+                form,
+                stopList,
+                createCardNote("UI only - stops are not saved."));
         return card;
+    }
+
+    private VBox createStopField(String labelText, TextField field, String prompt) {
+        Label label = new Label(labelText);
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
+        label.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+
+        field.setPromptText(prompt);
+        field.setPrefHeight(34);
+        field.setMaxWidth(Double.MAX_VALUE);
+        field.setFont(Font.font(FONT_FAMILY, 12));
+        field.setStyle(INPUT_STYLE);
+
+        return new VBox(5, label, field);
+    }
+
+    /**
+     * Passes the stop city and durations to the Coordinator as entered.
+     */
+    private void handleAddStop() {
+        String stopCity = stopCityField.getText() == null
+                ? ""
+                : stopCityField.getText().trim();
+        String travelText = travelDurationField.getText() == null
+                ? ""
+                : travelDurationField.getText().trim();
+        String stopText = stopDurationField.getText() == null
+                ? ""
+                : stopDurationField.getText().trim();
+
+        if (stopCity.isEmpty() || travelText.isEmpty() || stopText.isEmpty()) {
+            showStopMessage("Enter a city, travel duration, and stop duration.", true);
+            return;
+        }
+
+        double travelHours;
+        try {
+            travelHours = Double.parseDouble(travelText);
+        } catch (NumberFormatException ex) {
+            showStopMessage("Travel duration must be a number, e.g. 1.5.", true);
+            return;
+        }
+
+        int stopMinutes;
+        try {
+            stopMinutes = Integer.parseInt(stopText);
+        } catch (NumberFormatException ex) {
+            showStopMessage("Stop duration must be a whole number of minutes.", true);
+            return;
+        }
+
+        if (!Double.isFinite(travelHours) || travelHours <= 0 || stopMinutes < 0) {
+            showStopMessage("Travel must be greater than 0 and stop duration cannot be negative.", true);
+            return;
+        }
+
+        String coordinatorResponse = coordinator.addStop(stopCity, travelHours, stopMinutes);
+        stopEntries.add(stopCity + " | " + travelHours + " h travel | " + stopMinutes + " min stop");
+        showStopMessage(coordinatorResponse, false);
+
+        stopCityField.clear();
+        travelDurationField.clear();
+        stopDurationField.clear();
+        stopCityField.requestFocus();
+    }
+
+    private void showStopMessage(String text, boolean isError) {
+        stopMessage.setText(text);
+        stopMessage.setManaged(true);
+        stopMessage.setVisible(true);
+        stopMessage.setStyle("-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
     }
 
     private VBox createCard() {
@@ -380,33 +498,6 @@ public class HomeView extends StackPane {
         HBox header = new HBox(11, stepBadge, text);
         header.setAlignment(Pos.TOP_LEFT);
         return header;
-    }
-
-    private HBox createStopRow(String number) {
-        StackPane dot = new StackPane();
-        dot.setMinSize(24, 24);
-        dot.setPrefSize(24, 24);
-        dot.setMaxSize(24, 24);
-        dot.setStyle("-fx-background-color: #eef6fd;"
-                + "-fx-background-radius: 50%;"
-                + "-fx-border-color: #cfe3f5;"
-                + "-fx-border-radius: 50%;");
-
-        Label dotText = new Label(number);
-        dotText.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        dotText.setStyle("-fx-text-fill: " + COLOR_ACCENT + ";");
-        dot.getChildren().add(dotText);
-
-        Region line = new Region();
-        line.setPrefHeight(2);
-        line.setMaxWidth(Double.MAX_VALUE);
-        line.setStyle("-fx-background-color: #e8f1f9; -fx-background-radius: 2;");
-        HBox.setHgrow(line, Priority.ALWAYS);
-
-        HBox row = new HBox(11, dot, line);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(4, 0, 4, 0));
-        return row;
     }
 
     private Label createCardNote(String text) {
