@@ -18,11 +18,11 @@ public class Coordinator {
      * Dummy trip initialisation used by the trip-creation UI.
      *
      * @param startCity user-entered starting city
-     * @param destCity destination placeholder; not implemented yet
+     * @param destCity user-entered destination city
      * @return a dummy response for the UI to display
      */
     public String initTrip(String startCity, String destCity) {
-        return "Coordinator received starting city: " + startCity + ".";
+        return "Coordinator received trip: " + startCity + " -> " + destCity + ".";
     }
 
     /**

@@ -121,22 +121,28 @@ Other owners are responsible for the forecast plan, weather service, arrival-tim
 
 ### Trip-creation view
 
-Fields to collect:
+Implemented now:
 
-- Trip name
-- Start city
-- Destination city
-- Travel duration
-- Time-zone difference
-- Variability percentage
+- Start city.
+- Destination city.
 
-On submit, the intended Coordinator interaction is:
+Both are required and passed to `Coordinator.initTrip(startCity, destCity)`.
+
+Still planned from the approved contract and Submission 5:
+
+- Trip name.
+- Travel duration.
+- Time-zone difference.
+- Variability percentage.
+- Save/load.
+
+On submit, the intended full Coordinator interaction is:
 
 ```text
 UI -> Coordinator.initTrip(startCity, destCity)
-UI -> Coordinator.setTravelDetails(duration, timeZoneDiff)   [not in approved diagram — see section 7]
-UI -> Coordinator.addIntermediateCity(cityName)              [not in approved diagram — see section 7]
-UI -> Coordinator.saveTrip(trip, tripName)                   [Trip reference/name handling — see section 7]
+UI -> Coordinator.setTravelDetails(duration, timeZoneDiff)   [not in approved diagram - see section 7]
+UI -> Coordinator.addIntermediateCity(cityName)              [not in approved diagram - see section 7]
+UI -> Coordinator.saveTrip(trip, tripName)                   [Trip reference/name handling - see section 7]
 ```
 
 ### Add-stops view
@@ -204,8 +210,8 @@ All files live in `Weather-On-The-Way/` with **no `package` declaration**.
 |---|---|---|
 | `MainApp.java` | Created | BlueJ-friendly launcher; calls `Application.launch(...)` |
 | `WeatherOnTheWayApp.java` | Created | JavaFX `Application`; builds the initial window |
-| `HomeView.java` | Created | Initial window; starting-city form, Create Trip action, and Add Stop form with a UI-only stop list; sends stop city and stop duration to `Coordinator.addStop(...)` and keeps travel duration UI-only |
-| `TripCreationView.java` | Planned | Remaining trip fields: trip name, destination, travel details, variability |
+| `HomeView.java` | Created | Initial window; starting-city and destination forms, Create Trip action, and Add Stop form with a UI-only stop list; sends both cities to `Coordinator.initTrip(...)`, sends stop city and stop duration to `Coordinator.addStop(...)`, and keeps travel duration UI-only |
+| `TripCreationView.java` | Planned | Remaining trip fields: trip name, travel details, variability |
 | `AddStopsView.java` | Planned | May extract the stop form from `HomeView` later |
 | `TripDraft.java` | Planned | UI-only form data holder; no domain logic |
 | `StopRow.java` or equivalent | Planned | UI row model for one stop, if needed |

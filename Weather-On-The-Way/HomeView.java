@@ -20,9 +20,9 @@ import javafx.scene.text.FontWeight;
 /**
  * Initial window of the application.
  *
- * <p>The trip-creation area collects a starting city and passes it to
- * {@link Coordinator#initTrip(String, String)}. The stops area collects a
- * stop city, travel time, and stop time. The stop time is passed to
+ * <p>The trip-creation area collects a starting city and a destination city and
+ * passes both to {@link Coordinator#initTrip(String, String)}. The stops area
+ * collects a stop city, travel time, and stop time. The stop time is passed to
  * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
  * sequence. Travel time remains UI-only because the approved diagram has no
  * Coordinator method for it. No trip data is stored yet.</p>
@@ -60,6 +60,7 @@ public class HomeView extends StackPane {
 
     private final Coordinator coordinator = new Coordinator();
     private final TextField startingCityField = new TextField();
+    private final TextField destinationCityField = new TextField();
     private final Label tripCreationMessage = new Label();
 
     private final TextField stopCityField = new TextField();
@@ -267,13 +268,13 @@ public class HomeView extends StackPane {
         HBox header = createCardHeader(
                 "01",
                 "Trip Creation",
-                "Enter the starting city to begin. Destination and stops come next.");
+                "Enter the starting city and destination to begin. Stops come next.");
 
         Label startingCityLabel = new Label("Starting city");
         startingCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
         startingCityLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
 
-        startingCityField.setPromptText("e.g. Vancouver");
+        startingCityField.setPromptText("e.g. Saint John");
         startingCityField.setPrefHeight(40);
         startingCityField.setMaxWidth(Double.MAX_VALUE);
         startingCityField.setFont(Font.font(FONT_FAMILY, 14));
@@ -282,6 +283,20 @@ public class HomeView extends StackPane {
         Label hint = new Label("This is where the route will start.");
         hint.setFont(Font.font(FONT_FAMILY, 10));
         hint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+
+        Label destinationCityLabel = new Label("Destination city");
+        destinationCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        destinationCityLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
+
+        destinationCityField.setPromptText("e.g. Halifax");
+        destinationCityField.setPrefHeight(40);
+        destinationCityField.setMaxWidth(Double.MAX_VALUE);
+        destinationCityField.setFont(Font.font(FONT_FAMILY, 14));
+        destinationCityField.setStyle(INPUT_STYLE);
+
+        Label destinationHint = new Label("This is where the route will end.");
+        destinationHint.setFont(Font.font(FONT_FAMILY, 10));
+        destinationHint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
 
         Button createTripButton = new Button("Create Trip");
         createTripButton.setDefaultButton(true);
@@ -296,8 +311,10 @@ public class HomeView extends StackPane {
         tripCreationMessage.setManaged(false);
         tripCreationMessage.setVisible(false);
 
-        VBox form = new VBox(9, startingCityLabel, startingCityField, hint, createTripButton,
-                tripCreationMessage);
+        VBox form = new VBox(9,
+                startingCityLabel, startingCityField, hint,
+                destinationCityLabel, destinationCityField, destinationHint,
+                createTripButton, tripCreationMessage);
         VBox.setVgrow(form, Priority.ALWAYS);
 
         card.getChildren().addAll(header, form);
@@ -305,21 +322,27 @@ public class HomeView extends StackPane {
     }
 
     /**
-     * Passes the entered starting city to the Coordinator.
+     * Passes the entered starting city and destination city to the Coordinator.
      */
     private void handleCreateTrip() {
         String startingCity = startingCityField.getText() == null
                 ? ""
                 : startingCityField.getText().trim();
+        String destinationCity = destinationCityField.getText() == null
+                ? ""
+                : destinationCityField.getText().trim();
 
-        if (startingCity.isEmpty()) {
-            showTripCreationMessage("Enter a starting city to continue.", true);
-            startingCityField.requestFocus();
+        if (startingCity.isEmpty() || destinationCity.isEmpty()) {
+            showTripCreationMessage("Enter both a starting city and a destination.", true);
+            if (startingCity.isEmpty()) {
+                startingCityField.requestFocus();
+            } else {
+                destinationCityField.requestFocus();
+            }
             return;
         }
 
-        // TODO: pass the destination city once that input is implemented.
-        String coordinatorResponse = coordinator.initTrip(startingCity, "");
+        String coordinatorResponse = coordinator.initTrip(startingCity, destinationCity);
         showTripCreationMessage(coordinatorResponse, false);
     }
 
