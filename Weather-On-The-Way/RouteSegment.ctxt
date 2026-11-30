@@ -1,0 +1,18 @@
+#BlueJ class context
+#Mon Nov 30 19:37:04 AST 2026
+comment0.target=RouteSegment
+comment0.text=\r\n One leg of a trip between two cities.\r\n\r\n <p>This class follows the RouteSeg/RouteSegment lifeline used in\r\n Subm4_solution.pdf pages 5, 12, 13 and 15. The segment holds the city it\r\n belongs to, the travel time, and the time-zone change shown in the ADD CITY\r\n sequence.</p>\r\n\r\n <p>Submission 5\: the time-zone value is stored only as data. No real\r\n time-zone conversion or arrival-time arithmetic is done.</p>\r\n
+comment1.params=city travelTime timeZoneChange
+comment1.target=RouteSegment(City, int, int)
+comment1.text=\r\n Creates a route segment for the previous city.\r\n\r\n <p>This matches the ADD CITY creation\r\n {@code RouteSeg(prevCity, travelTime, tzChange)} on page 5.</p>\r\n\r\n @param city the city this segment is associated with\r\n @param travelTime the travel time for this leg\r\n @param timeZoneChange the time-zone change for this leg\r\n
+comment2.params=currentTime percentVariability
+comment2.target=void calculateTime(java.lang.String, float)
+comment2.text=\r\n Dummy arrival-time method for Submission 5.\r\n\r\n <p>Page 12 shows the segment asking the city to set arrival times. This\r\n method does that without doing any real travel-time, variability, or\r\n time-zone calculation.</p>\r\n\r\n @param currentTime the current time to display\r\n @param percentVariability the variability percentage; not used yet\r\n
+comment3.target=City getCity()
+comment3.text=\r\n Returns the city associated with this segment.\r\n\r\n @return the city\r\n
+comment4.target=int getTravelTime()
+comment4.text=\r\n Returns the stored travel time.\r\n\r\n @return the travel time\r\n
+comment5.target=int getTimeZoneChange()
+comment5.text=\r\n Returns the stored time-zone change.\r\n\r\n @return the time-zone change\r\n
+comment6.target=java.lang.String toString()
+numComments=7
