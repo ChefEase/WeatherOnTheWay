@@ -5,9 +5,9 @@ import javafx.stage.Stage;
 /**
  * JavaFX application shell for Weather On The Way.
  *
- * <p>This class only builds the initial window. Trip creation and stop
- * editing are not wired yet. When the domain classes are available, a single
- * Coordinator instance will be created here and passed to the UI views.</p>
+ * <p>This class builds the initial window. {@link HomeView} owns the single
+ * {@link Coordinator} used for the UI session; the remaining domain classes
+ * are still placeholders or owned by other team members.</p>
  */
 public class WeatherOnTheWayApp extends Application {
 
