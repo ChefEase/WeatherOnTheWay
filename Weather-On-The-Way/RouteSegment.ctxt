@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 19:37:04 AST 2026
+#Mon Nov 30 19:45:47 AST 2026
 comment0.target=RouteSegment
 comment0.text=\r\n One leg of a trip between two cities.\r\n\r\n <p>This class follows the RouteSeg/RouteSegment lifeline used in\r\n Subm4_solution.pdf pages 5, 12, 13 and 15. The segment holds the city it\r\n belongs to, the travel time, and the time-zone change shown in the ADD CITY\r\n sequence.</p>\r\n\r\n <p>Submission 5\: the time-zone value is stored only as data. No real\r\n time-zone conversion or arrival-time arithmetic is done.</p>\r\n
 comment1.params=city travelTime timeZoneChange
