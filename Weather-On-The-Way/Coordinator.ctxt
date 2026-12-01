@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 20:07:33 AST 2026
+#Mon Nov 30 20:19:57 AST 2026
 comment0.target=Coordinator
 comment0.text=\r\n Coordinates the JavaFX UI and the model classes.\r\n\r\n <p>This follows the coordinator lifeline used in Subm4_solution.pdf and\r\n keeps the methods required by the existing JavaFX UI. Submission 5\: every\r\n operation is a dummy. There is no real trip management, calculation,\r\n storage, external request, or sequence validation.</p>\r\n
 comment1.target=Coordinator()
@@ -32,7 +32,7 @@ comment6.target=void addCity(java.lang.String, int, int)
 comment6.text=\r\n Dummy version of the ADD CITY sequence from page 5.\r\n\r\n @param cityName the city name\r\n @param travelTime the travel time for the leg\r\n @param timeZoneChange the time-zone change for the leg\r\n
 comment7.params=startTime
 comment7.target=java.lang.String getForecast(java.lang.String)
-comment7.text=\r\n Dummy version of the REQUEST FORECAST sequence from page 11.\r\n\r\n @param startTime the requested start time\r\n @return a dummy forecast message\r\n
+comment7.text=\r\n Dummy version of the REQUEST FORECAST sequence from page 11.\r\n\r\n @param startTime the requested start time\r\n @return the hardcoded Submission 5 forecast plan\r\n
 comment8.target=void saveTrip()
 comment8.text=\r\n Dummy version of the SAVE TRIP sequence from page 7.\r\n
 comment9.params=tripName

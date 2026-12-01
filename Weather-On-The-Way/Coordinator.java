@@ -80,11 +80,20 @@ public class Coordinator {
      * Dummy version of the REQUEST FORECAST sequence from page 11.
      *
      * @param startTime the requested start time
-     * @return a dummy forecast message
+     * @return the hardcoded Submission 5 forecast plan
      */
     public String getForecast(String startTime) {
-        // Submission 5 dummy: no actual weather results yet.
-        return "Forecast is not available yet.";
+        ForecastPlan plan = new ForecastPlan();
+
+        // Submission 5 dummy plan: the times are fixed display values and
+        // the forecast text comes from the hardcoded Environment Canada
+        // connector. No arrival-time or weather calculation is performed.
+        plan.addEntry("Moncton", "10:30 AM",
+                envCanConnector.getForecast("Moncton", startTime));
+        plan.addEntry("Halifax", "1:20 PM",
+                envCanConnector.getForecast("Halifax", startTime));
+
+        return plan.toString();
     }
 
     /**
