@@ -26,6 +26,21 @@ public class Coordinator {
     }
 
     /**
+     * Dummy destination update used by the final-destination UI.
+     *
+     * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed,
+     * because time zones are out of scope for this submission.</p>
+     *
+     * @param cityName user-entered destination city
+     * @param travelTime travel duration to the destination, in hours
+     * @return a dummy response for the UI to display
+     */
+    public String addCity(String cityName, double travelTime) {
+        return "Coordinator received destination: " + cityName
+                + " (" + travelTime + " h away).";
+    }
+
+    /**
      * Dummy stop-duration update used by the stops UI.
      *
      * <p>Mirrors the ADD STOP sequence call

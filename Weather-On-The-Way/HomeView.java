@@ -23,9 +23,11 @@ import javafx.scene.text.FontWeight;
  *
  * <p>The trip-creation area collects a starting city, a final destination city,
  * and the travel time to that destination. Both cities are passed to
- * {@link Coordinator#initTrip(String, String)}. The travel time remains UI-only
- * because the approved diagram has no Coordinator method for it. The stops area
- * collects a stop city, travel time, and stop time. The stop time is passed to
+ * {@link Coordinator#initTrip(String, String)}. The Add Destination button
+ * mirrors the approved ADD CITY sequence (without the time-zone parameter,
+ * which is out of scope) and passes the entered city and travel time to
+ * {@link Coordinator#addCity(String, double)}. The stops area collects a stop
+ * city, travel time, and stop time. The stop time is passed to
  * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
  * sequence. No trip data is stored yet.</p>
  */
@@ -544,10 +546,12 @@ public class HomeView extends StackPane {
     }
 
     /**
-     * Validates the final destination city and travel time.
+     * Validates the final destination city and travel time, then passes both to
+     * {@link Coordinator#addCity(String, double)}.
      *
-     * <p>The approved Coordinator contract has no final-destination method yet,
-     * so this section stays UI-only until that call is agreed.</p>
+     * <p>The approved ADD CITY sequence includes a time-zone parameter, but time
+     * zones are out of scope for this submission, so the time-zone argument is
+     * omitted.</p>
      */
     private void handleAddDestination() {
         String destinationCity = finalDestinationCityField.getText() == null
@@ -578,9 +582,8 @@ public class HomeView extends StackPane {
             return;
         }
 
-        showFinalDestinationMessage(
-                "Destination ready: " + destinationCity
-                        + " (" + travelHours + " h from the last stop).", false);
+        String coordinatorResponse = coordinator.addCity(destinationCity, travelHours);
+        showFinalDestinationMessage(coordinatorResponse, false);
     }
 
     private void showFinalDestinationMessage(String text, boolean isError) {
