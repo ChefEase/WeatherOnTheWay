@@ -1,0 +1,11 @@
+#BlueJ class context
+#Mon Nov 30 20:03:16 AST 2026
+comment0.target=EnvCanConnector
+comment0.text=\r\n Environment Canada connector.\r\n\r\n <p>This is the only active weather connector for Submission 5. Each method\r\n returns a simple hardcoded response; there is no real website connection,\r\n scraping, API key, or validation.</p>\r\n
+comment1.params=cityName
+comment1.target=boolean validateCity(java.lang.String)
+comment1.text=\r\n Dummy city validation.\r\n\r\n <p>Every city is accepted for Submission 5.</p>\r\n\r\n @param cityName the city name\r\n @return always true\r\n
+comment2.params=cityName time
+comment2.target=java.lang.String getForecast(java.lang.String, java.lang.String)
+comment2.text=\r\n Returns hardcoded forecast information.\r\n\r\n <p>The required Submission 5 cities are included here. No real weather\r\n data is retrieved.</p>\r\n\r\n @param cityName the city name\r\n @param time the time to check\r\n @return a hardcoded forecast string\r\n
+numComments=3
