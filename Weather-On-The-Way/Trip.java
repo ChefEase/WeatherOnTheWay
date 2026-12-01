@@ -118,7 +118,7 @@ public class Trip {
      *
      * @param websiteConnector the weather connector that would be used
      */
-    public void getForecast(Object websiteConnector) {
+    public void getForecast(WebsiteConnector websiteConnector) {
         // Submission 5 dummy: no actual forecast retrieval yet.
     }
 

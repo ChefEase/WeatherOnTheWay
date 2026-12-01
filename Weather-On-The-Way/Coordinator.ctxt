@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 20:19:57 AST 2026
+#Mon Nov 30 20:30:18 AST 2026
 comment0.target=Coordinator
 comment0.text=\r\n Coordinates the JavaFX UI and the model classes.\r\n\r\n <p>This follows the coordinator lifeline used in Subm4_solution.pdf and\r\n keeps the methods required by the existing JavaFX UI. Submission 5\: every\r\n operation is a dummy. There is no real trip management, calculation,\r\n storage, external request, or sequence validation.</p>\r\n
 comment1.target=Coordinator()
@@ -9,12 +9,6 @@ comment10.text=\r\n Dummy version of the REVERSE TRIP sequence from page 9.\r\n
 comment11.params=var
 comment11.target=void setPercVar(float)
 comment11.text=\r\n Dummy version of the SPECIFY % VARIABILITY sequence from page 10.\r\n\r\n @param var the variability percentage\r\n
-comment12.params=trip tripName
-comment12.target=void saveTrip(Trip, java.lang.String)
-comment12.text=\r\n Structural save method from the approved class diagram.\r\n\r\n @param trip the trip to save\r\n @param tripName the trip name\r\n
-comment13.params=tripName
-comment13.target=Trip getTrip(java.lang.String)
-comment13.text=\r\n Structural lookup method from the approved class diagram.\r\n\r\n @param tripName the trip name\r\n @return null because no trips are stored yet\r\n
 comment2.params=startCity destCity
 comment2.target=java.lang.String initTrip(java.lang.String, java.lang.String)
 comment2.text=\r\n Dummy trip initialisation used by the existing JavaFX UI.\r\n\r\n @param startCity the starting city entered in the UI\r\n @param destCity the destination city entered in the UI\r\n @return a dummy message for the UI\r\n
@@ -38,4 +32,4 @@ comment8.text=\r\n Dummy version of the SAVE TRIP sequence from page 7.\r\n
 comment9.params=tripName
 comment9.target=java.lang.String loadTrip(java.lang.String)
 comment9.text=\r\n Dummy version of the LOAD TRIP sequence from page 8.\r\n\r\n @param tripName the trip name\r\n @return a dummy message\r\n
-numComments=14
+numComments=12

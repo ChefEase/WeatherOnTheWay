@@ -130,24 +130,4 @@ public class Coordinator {
         // Submission 5 dummy: variability is not implemented.
     }
 
-    /**
-     * Structural save method from the approved class diagram.
-     *
-     * @param trip the trip to save
-     * @param tripName the trip name
-     */
-    public void saveTrip(Trip trip, String tripName) {
-        // Submission 5 dummy: no storage.
-    }
-
-    /**
-     * Structural lookup method from the approved class diagram.
-     *
-     * @param tripName the trip name
-     * @return null because no trips are stored yet
-     */
-    public Trip getTrip(String tripName) {
-        // Submission 5 dummy: no trip storage.
-        return null;
-    }
 }
