@@ -1,0 +1,14 @@
+.table-view .column-header-background {
+    -fx-background-color: #e8f1fa;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent #d7e5f2 transparent transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #102a43;
+    -fx-font-weight: bold;
+}

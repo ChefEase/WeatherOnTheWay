@@ -1,0 +1,8 @@
+#BlueJ class context
+comment0.target=MainApp
+comment0.text=\r\n\ BlueJ-friendly\ launcher\ for\ the\ JavaFX\ application.\r\n\r\n\ <p>The\ launcher\ is\ kept\ separate\ from\ the\ class\ that\ extends\r\n\ {@link\ Application}.\ This\ is\ the\ standard\ non-modular\ JavaFX\ setup\ and\ lets\r\n\ BlueJ\ start\ the\ project\ by\ running\ {@code\ MainApp.main(String[])}.</p>\r\n
+comment1.params=
+comment1.target=MainApp()
+comment2.params=args
+comment2.target=void\ main(java.lang.String[])
+numComments=3

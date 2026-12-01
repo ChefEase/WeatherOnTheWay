@@ -1,3 +1,7 @@
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Coordinates the JavaFX UI and the model classes.
  *
@@ -128,6 +132,69 @@ public class Coordinator {
      */
     public void setPercVar(float var) {
         // Submission 5 dummy: variability is not implemented.
+    }
+
+    /**
+     * Dummy destination update used by the final-destination UI.
+     *
+     * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed,
+     * because time zones are out of scope for this submission.</p>
+     *
+     * @param cityName user-entered destination city
+     * @param travelTime travel duration to the destination, in hours
+     * @return a dummy response for the UI to display
+     */
+    public String addCity(String cityName, double travelTime) {
+        return "Coordinator received destination: " + cityName
+                + " (" + travelTime + " h away).";
+    }
+
+    /**
+     * Dummy weather-plan request used by the Generate Weather Plan button.
+     *
+     * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
+     * {@code getForecast(startTime)}. The returned rows are fixed dummy data;
+     * no forecast is generated, no arrival times are calculated, and no API is
+     * contacted.</p>
+     *
+     * @param startTime user-selected departure date and time
+     * @return dummy weather-plan rows for the UI to display
+     */
+    public List<WeatherEntry> getForecast(LocalDateTime startTime) {
+        List<WeatherEntry> entries = new ArrayList<>();
+        entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
+        entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
+        return entries;
+    }
+
+    /**
+     * One read-only row in the weather-plan results table.
+     *
+     * <p>This is a simple transfer type for the current dummy response. It does
+     * not calculate, store, or fetch weather data.</p>
+     */
+    public static final class WeatherEntry {
+        private final String cityName;
+        private final String arrivalTime;
+        private final int rainChancePercent;
+
+        public WeatherEntry(String cityName, String arrivalTime, int rainChancePercent) {
+            this.cityName = cityName;
+            this.arrivalTime = arrivalTime;
+            this.rainChancePercent = rainChancePercent;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public String getArrivalTime() {
+            return arrivalTime;
+        }
+
+        public int getRainChancePercent() {
+            return rainChancePercent;
+        }
     }
 
 }
