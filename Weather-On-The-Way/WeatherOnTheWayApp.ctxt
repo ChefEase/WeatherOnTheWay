@@ -1,6 +1,6 @@
 #BlueJ class context
 comment0.target=WeatherOnTheWayApp
-comment0.text=\r\n\ JavaFX\ application\ shell\ for\ Weather\ On\ The\ Way.\r\n\r\n\ <p>This\ class\ only\ builds\ the\ initial\ window.\ Trip\ creation\ and\ stop\r\n\ editing\ are\ not\ wired\ yet.\ When\ the\ domain\ classes\ are\ available,\ a\ single\r\n\ Coordinator\ instance\ will\ be\ created\ here\ and\ passed\ to\ the\ UI\ views.</p>\r\n
+comment0.text=\r\n\ JavaFX\ application\ shell\ for\ Weather\ On\ The\ Way.\r\n\r\n\ <p>This\ class\ builds\ the\ initial\ window.\ {@link\ HomeView}\ owns\ the\ single\r\n\ {@link\ Coordinator}\ used\ for\ the\ UI\ session;\ the\ remaining\ domain\ classes\r\n\ are\ still\ placeholders\ or\ owned\ by\ other\ team\ members.</p>\r\n
 comment1.params=stage
 comment1.target=void\ start(javafx.stage.Stage)
 numComments=2

@@ -5,6 +5,7 @@ import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -20,12 +21,13 @@ import javafx.scene.text.FontWeight;
 /**
  * Initial window of the application.
  *
- * <p>The trip-creation area collects a starting city and a destination city and
- * passes both to {@link Coordinator#initTrip(String, String)}. The stops area
+ * <p>The trip-creation area collects a starting city, a final destination city,
+ * and the travel time to that destination. Both cities are passed to
+ * {@link Coordinator#initTrip(String, String)}. The travel time remains UI-only
+ * because the approved diagram has no Coordinator method for it. The stops area
  * collects a stop city, travel time, and stop time. The stop time is passed to
  * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
- * sequence. Travel time remains UI-only because the approved diagram has no
- * Coordinator method for it. No trip data is stored yet.</p>
+ * sequence. No trip data is stored yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -60,7 +62,6 @@ public class HomeView extends StackPane {
 
     private final Coordinator coordinator = new Coordinator();
     private final TextField startingCityField = new TextField();
-    private final TextField destinationCityField = new TextField();
     private final Label tripCreationMessage = new Label();
 
     private final TextField stopCityField = new TextField();
@@ -68,6 +69,10 @@ public class HomeView extends StackPane {
     private final TextField stopDurationField = new TextField();
     private final Label stopMessage = new Label();
     private final ObservableList<String> stopEntries = FXCollections.observableArrayList();
+
+    private final TextField finalDestinationCityField = new TextField();
+    private final TextField finalTravelDurationField = new TextField();
+    private final Label finalDestinationMessage = new Label();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
@@ -90,11 +95,20 @@ public class HomeView extends StackPane {
         VBox content = createContent();
         HBox footer = createFooter();
 
+        ScrollPane pageScroller = new ScrollPane(content);
+        pageScroller.setFitToWidth(true);
+        pageScroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        pageScroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        pageScroller.setPannable(true);
+        pageScroller.setStyle("-fx-background: transparent;"
+                + "-fx-background-color: transparent;"
+                + "-fx-padding: 0;");
+
         shell.setTop(header);
-        shell.setCenter(content);
+        shell.setCenter(pageScroller);
         shell.setBottom(footer);
 
-        BorderPane.setMargin(content, new Insets(22, 0, 18, 0));
+        BorderPane.setMargin(pageScroller, new Insets(22, 0, 18, 0));
         BorderPane.setMargin(footer, new Insets(14, 2, 0, 2));
 
         getChildren().addAll(topGlow, bottomGlow, shell);
@@ -241,20 +255,24 @@ public class HomeView extends StackPane {
         VBox tripCard = createTripCard();
         VBox stopsCard = createStopsCard();
 
-        ColumnConstraints left = new ColumnConstraints();
-        left.setPercentWidth(54);
-        left.setHgrow(Priority.ALWAYS);
+        ColumnConstraints tripColumn = new ColumnConstraints();
+        tripColumn.setPercentWidth(54);
+        tripColumn.setHgrow(Priority.ALWAYS);
 
-        ColumnConstraints right = new ColumnConstraints();
-        right.setPercentWidth(46);
-        right.setHgrow(Priority.ALWAYS);
+        ColumnConstraints stopsColumn = new ColumnConstraints();
+        stopsColumn.setPercentWidth(46);
+        stopsColumn.setHgrow(Priority.ALWAYS);
 
         GridPane workspace = new GridPane();
         workspace.setHgap(18);
-        workspace.getColumnConstraints().addAll(left, right);
+        workspace.getColumnConstraints().addAll(tripColumn, stopsColumn);
         workspace.add(tripCard, 0, 0);
         workspace.add(stopsCard, 1, 0);
         workspace.setMaxWidth(Double.MAX_VALUE);
+        workspace.setMinWidth(0);
+
+        tripCard.setMinWidth(0);
+        stopsCard.setMinWidth(0);
 
         GridPane.setHgrow(tripCard, Priority.ALWAYS);
         GridPane.setVgrow(tripCard, Priority.ALWAYS);
@@ -268,7 +286,7 @@ public class HomeView extends StackPane {
         HBox header = createCardHeader(
                 "01",
                 "Trip Creation",
-                "Enter the starting city and destination to begin. Stops come next.");
+                "Enter the starting city, then add the final destination and travel time.");
 
         Label startingCityLabel = new Label("Starting city");
         startingCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
@@ -284,19 +302,44 @@ public class HomeView extends StackPane {
         hint.setFont(Font.font(FONT_FAMILY, 10));
         hint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
 
-        Label destinationCityLabel = new Label("Destination city");
-        destinationCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        destinationCityLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
+        GridPane destinationInputs = new GridPane();
+        destinationInputs.setHgap(8);
+        destinationInputs.setMinWidth(0);
 
-        destinationCityField.setPromptText("e.g. Halifax");
-        destinationCityField.setPrefHeight(40);
-        destinationCityField.setMaxWidth(Double.MAX_VALUE);
-        destinationCityField.setFont(Font.font(FONT_FAMILY, 14));
-        destinationCityField.setStyle(INPUT_STYLE);
+        ColumnConstraints destinationColumn = new ColumnConstraints();
+        destinationColumn.setPercentWidth(58);
+        destinationColumn.setHgrow(Priority.ALWAYS);
 
+        ColumnConstraints travelColumn = new ColumnConstraints();
+        travelColumn.setPercentWidth(42);
+        travelColumn.setHgrow(Priority.ALWAYS);
+
+        destinationInputs.getColumnConstraints().addAll(destinationColumn, travelColumn);
+
+        VBox destinationInput = createStopField(
+                "Destination city", finalDestinationCityField, "e.g. Halifax");
         Label destinationHint = new Label("This is where the route will end.");
         destinationHint.setFont(Font.font(FONT_FAMILY, 10));
         destinationHint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+        destinationHint.setWrapText(true);
+        destinationHint.setMaxWidth(Double.MAX_VALUE);
+        destinationInput.getChildren().add(destinationHint);
+
+        destinationInputs.add(destinationInput, 0, 0);
+        destinationInputs.add(createStopField(
+                "Travel (h)", finalTravelDurationField, "2.5"), 1, 0);
+
+        Button addDestinationButton = new Button("Add Destination");
+        addDestinationButton.setPrefHeight(38);
+        addDestinationButton.setMaxWidth(Double.MAX_VALUE);
+        addDestinationButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        addDestinationButton.setStyle(PRIMARY_BUTTON_STYLE);
+        addDestinationButton.setOnAction(event -> handleAddDestination());
+
+        finalDestinationMessage.setWrapText(true);
+        finalDestinationMessage.setFont(Font.font(FONT_FAMILY, 10));
+        finalDestinationMessage.setManaged(false);
+        finalDestinationMessage.setVisible(false);
 
         Button createTripButton = new Button("Create Trip");
         createTripButton.setDefaultButton(true);
@@ -313,8 +356,11 @@ public class HomeView extends StackPane {
 
         VBox form = new VBox(9,
                 startingCityLabel, startingCityField, hint,
-                destinationCityLabel, destinationCityField, destinationHint,
-                createTripButton, tripCreationMessage);
+                destinationInputs,
+                addDestinationButton,
+                finalDestinationMessage,
+                createTripButton,
+                tripCreationMessage);
         VBox.setVgrow(form, Priority.ALWAYS);
 
         card.getChildren().addAll(header, form);
@@ -322,22 +368,24 @@ public class HomeView extends StackPane {
     }
 
     /**
-     * Passes the entered starting city and destination city to the Coordinator.
+     * Passes the entered starting city and final destination city to the
+     * Coordinator. The travel time remains UI-only for now.
      */
     private void handleCreateTrip() {
         String startingCity = startingCityField.getText() == null
                 ? ""
                 : startingCityField.getText().trim();
-        String destinationCity = destinationCityField.getText() == null
+        String destinationCity = finalDestinationCityField.getText() == null
                 ? ""
-                : destinationCityField.getText().trim();
+                : finalDestinationCityField.getText().trim();
 
         if (startingCity.isEmpty() || destinationCity.isEmpty()) {
-            showTripCreationMessage("Enter both a starting city and a destination.", true);
+            showTripCreationMessage(
+                    "Enter both a starting city and a destination.", true);
             if (startingCity.isEmpty()) {
                 startingCityField.requestFocus();
             } else {
-                destinationCityField.requestFocus();
+                finalDestinationCityField.requestFocus();
             }
             return;
         }
@@ -362,6 +410,7 @@ public class HomeView extends StackPane {
 
         GridPane inputs = new GridPane();
         inputs.setHgap(8);
+        inputs.setMinWidth(0);
 
         ColumnConstraints cityColumn = new ColumnConstraints();
         cityColumn.setPercentWidth(40);
@@ -421,11 +470,15 @@ public class HomeView extends StackPane {
 
         field.setPromptText(prompt);
         field.setPrefHeight(34);
+        field.setMinWidth(0);
         field.setMaxWidth(Double.MAX_VALUE);
         field.setFont(Font.font(FONT_FAMILY, 12));
         field.setStyle(INPUT_STYLE);
 
-        return new VBox(5, label, field);
+        VBox box = new VBox(5, label, field);
+        box.setMinWidth(0);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
     }
 
     /**
@@ -488,6 +541,54 @@ public class HomeView extends StackPane {
         stopMessage.setManaged(true);
         stopMessage.setVisible(true);
         stopMessage.setStyle("-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
+    }
+
+    /**
+     * Validates the final destination city and travel time.
+     *
+     * <p>The approved Coordinator contract has no final-destination method yet,
+     * so this section stays UI-only until that call is agreed.</p>
+     */
+    private void handleAddDestination() {
+        String destinationCity = finalDestinationCityField.getText() == null
+                ? ""
+                : finalDestinationCityField.getText().trim();
+        String travelText = finalTravelDurationField.getText() == null
+                ? ""
+                : finalTravelDurationField.getText().trim();
+
+        if (destinationCity.isEmpty() || travelText.isEmpty()) {
+            showFinalDestinationMessage(
+                    "Enter a destination city and travel duration.", true);
+            return;
+        }
+
+        double travelHours;
+        try {
+            travelHours = Double.parseDouble(travelText);
+        } catch (NumberFormatException ex) {
+            showFinalDestinationMessage(
+                    "Travel duration must be a number, e.g. 2.5.", true);
+            return;
+        }
+
+        if (!Double.isFinite(travelHours) || travelHours <= 0) {
+            showFinalDestinationMessage(
+                    "Travel duration must be greater than 0.", true);
+            return;
+        }
+
+        showFinalDestinationMessage(
+                "Destination ready: " + destinationCity
+                        + " (" + travelHours + " h from the last stop).", false);
+    }
+
+    private void showFinalDestinationMessage(String text, boolean isError) {
+        finalDestinationMessage.setText(text);
+        finalDestinationMessage.setManaged(true);
+        finalDestinationMessage.setVisible(true);
+        finalDestinationMessage.setStyle(
+                "-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
     }
 
     private VBox createCard() {

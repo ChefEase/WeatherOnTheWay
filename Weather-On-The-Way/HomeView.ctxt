@@ -1,11 +1,11 @@
 #BlueJ class context
 comment0.target=HomeView
-comment0.text=\r\n\ Initial\ window\ of\ the\ application.\r\n\r\n\ <p>The\ trip-creation\ area\ collects\ a\ starting\ city\ and\ passes\ it\ to\r\n\ {@link\ Coordinator\#initTrip(String,\ String)}.\ The\ stops\ area\ collects\ a\r\n\ stop\ city,\ travel\ time,\ and\ stop\ time\ and\ passes\ them\ to\r\n\ {@link\ Coordinator\#addStop(String,\ double,\ int)}.\ No\ trip\ data\ is\ stored\r\n\ yet.</p>\r\n
+comment0.text=\r\n\ Initial\ window\ of\ the\ application.\r\n\r\n\ <p>The\ trip-creation\ area\ collects\ a\ starting\ city\ and\ a\ destination\ city\ and\r\n\ passes\ both\ to\ {@link\ Coordinator\#initTrip(String,\ String)}.\ The\ stops\ area\r\n\ collects\ a\ stop\ city,\ travel\ time,\ and\ stop\ time.\ The\ stop\ time\ is\ passed\ to\r\n\ {@link\ Coordinator\#addStop(String,\ int)},\ which\ mirrors\ the\ ADD\ STOP\r\n\ sequence.\ Travel\ time\ remains\ UI-only\ because\ the\ approved\ diagram\ has\ no\r\n\ Coordinator\ method\ for\ it.\ No\ trip\ data\ is\ stored\ yet.</p>\r\n
 comment1.params=
 comment1.target=HomeView()
 comment10.params=
 comment10.target=void\ handleCreateTrip()
-comment10.text=\r\n\ Passes\ the\ entered\ starting\ city\ to\ the\ Coordinator.\r\n
+comment10.text=\r\n\ Passes\ the\ entered\ starting\ city\ and\ destination\ city\ to\ the\ Coordinator.\r\n
 comment11.params=text\ isError
 comment11.target=void\ showTripCreationMessage(java.lang.String,\ boolean)
 comment12.params=
@@ -14,7 +14,7 @@ comment13.params=labelText\ field\ prompt
 comment13.target=javafx.scene.layout.VBox\ createStopField(java.lang.String,\ javafx.scene.control.TextField,\ java.lang.String)
 comment14.params=
 comment14.target=void\ handleAddStop()
-comment14.text=\r\n\ Passes\ the\ stop\ city\ and\ durations\ to\ the\ Coordinator\ as\ entered.\r\n
+comment14.text=\r\n\ Reads\ the\ entered\ stop\ city,\ travel\ duration,\ and\ stop\ duration.\r\n\r\n\ <p>Only\ the\ stop\ city\ and\ stop\ duration\ are\ sent\ to\ the\ Coordinator,\r\n\ matching\ the\ ADD\ STOP\ sequence.\ The\ travel\ duration\ is\ validated\ and\r\n\ kept\ in\ the\ UI-only\ stop\ list\ because\ the\ approved\ design\ has\ no\r\n\ Coordinator\ method\ for\ it.</p>\r\n
 comment15.params=text\ isError
 comment15.target=void\ showStopMessage(java.lang.String,\ boolean)
 comment16.params=
