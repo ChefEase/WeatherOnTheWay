@@ -1,4 +1,3 @@
-import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -7,24 +6,15 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 
-import javafx.beans.property.ReadOnlyIntegerWrapper;
-import javafx.beans.property.ReadOnlyStringWrapper;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -34,584 +24,316 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 /**
- * Initial window of the application.
+ * Main application view.
  *
- * <p>The trip-creation area collects a starting city, a final destination city,
- * and the travel time to that destination. Both cities are passed to
- * {@link Coordinator#initTrip(String, String)}. The Add Destination button
- * mirrors the approved ADD CITY sequence (without the time-zone parameter,
- * which is out of scope) and passes the entered city and travel time to
- * {@link Coordinator#addCity(String, double)}. The stops area collects a stop
- * city, travel time, and stop time. The stop time is passed to
- * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
- * sequence. The weather-plan area collects a departure date and time, sends
- * them to {@link Coordinator#getForecast(LocalDateTime)}, and displays the
- * returned city, arrival time, and rain chance in a results table. No trip data
- * or forecasts are stored yet.</p>
+ * <p>The screen is deliberately split into two clear areas: a route planner on
+ * the left and the forecast preview on the right. The view only calls the
+ * Coordinator; all weather rows are supplied by it.</p>
  */
 public class HomeView extends StackPane {
 
     private static final String FONT_FAMILY = "Segoe UI";
-    private static final String COLOR_INK = "#102a43";
-    private static final String COLOR_MUTED = "#627d98";
-    private static final String COLOR_ACCENT = "#2563eb";
-    private static final String COLOR_FAINT = "#8aa0b4";
+    private static final String INK = "#0f172a";
+    private static final String MUTED = "#64748b";
+    private static final String FAINT = "#94a3b8";
+    private static final String ACCENT = "#2563eb";
+    private static final String ACCENT_DARK = "#0369a1";
+    private static final String BORDER = "#e2e8f0";
 
     private static final DateTimeFormatter TIME_FORMAT =
             DateTimeFormatter.ofPattern("h:mm a", Locale.US);
+    private static final DateTimeFormatter CONTEXT_FORMAT =
+            DateTimeFormatter.ofPattern("EEE, MMM d 'at' h:mm a", Locale.US);
 
-    private static final String CARD_STYLE =
-            "-fx-background-color: rgba(255,255,255,0.94);"
-                    + "-fx-background-radius: 20;"
-                    + "-fx-border-color: rgba(148,163,184,0.28);"
-                    + "-fx-border-radius: 20;"
-                    + "-fx-effect: dropshadow(gaussian, rgba(15,42,71,0.12), 30, 0.08, 0, 12);";
-
-    private static final String INPUT_STYLE =
-            "-fx-background-color: #f7fafd;"
+    private static final String FIELD_STYLE =
+            "-fx-background-color: #f8fafc;"
                     + "-fx-background-radius: 10;"
-                    + "-fx-border-color: #d7e5f2;"
+                    + "-fx-border-color: #e2e8f0;"
                     + "-fx-border-radius: 10;"
                     + "-fx-padding: 9 12 9 12;"
-                    + "-fx-text-fill: " + COLOR_INK + ";"
-                    + "-fx-prompt-text-fill: #9fb3c8;";
+                    + "-fx-font-size: 13px;"
+                    + "-fx-text-fill: " + INK + ";"
+                    + "-fx-prompt-text-fill: #94a3b8;";
 
     private static final String PRIMARY_BUTTON_STYLE =
             "-fx-background-color: linear-gradient(to right, #0ea5e9, #2563eb);"
                     + "-fx-background-radius: 10;"
                     + "-fx-text-fill: white;"
+                    + "-fx-font-size: 13px;"
+                    + "-fx-font-weight: bold;"
                     + "-fx-cursor: hand;"
-                    + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.25), 12, 0.08, 0, 4);";
+                    + "-fx-padding: 12 16 12 16;";
+
+    private static final String SECONDARY_BUTTON_STYLE =
+            "-fx-background-color: #eef2ff;"
+                    + "-fx-background-radius: 10;"
+                    + "-fx-text-fill: " + ACCENT + ";"
+                    + "-fx-font-size: 12px;"
+                    + "-fx-font-weight: bold;"
+                    + "-fx-cursor: hand;"
+                    + "-fx-padding: 9 14 9 14;";
 
     private final Coordinator coordinator = new Coordinator();
-    private final TextField startingCityField = new TextField();
-    private final Label tripCreationMessage = new Label();
 
-    private final TextField stopCityField = new TextField();
-    private final TextField travelDurationField = new TextField();
-    private final TextField stopDurationField = new TextField();
-    private final Label stopMessage = new Label();
-    private final ObservableList<String> stopEntries = FXCollections.observableArrayList();
-
-    private final TextField finalDestinationCityField = new TextField();
-    private final TextField finalTravelDurationField = new TextField();
-    private final Label finalDestinationMessage = new Label();
-
+    private final TextField originField = new TextField();
+    private final TextField destinationField = new TextField();
+    private final TextField travelHoursField = new TextField();
     private final DatePicker departureDatePicker = new DatePicker();
     private final TextField departureTimeField = new TextField();
-    private final Label weatherPlanMessage = new Label();
-    private final ObservableList<Coordinator.WeatherEntry> weatherPlanEntries =
-            FXCollections.observableArrayList();
+
+    private final TextField stopCityField = new TextField();
+    private final TextField stopMinutesField = new TextField();
+    private final VBox stopListBox = new VBox(6);
+    private final Label stopEmptyLabel = new Label("No stops added.");
+    private final Label stopMessage = createMessageLabel();
+
+    private final Label forecastContextLabel = new Label("Forecast preview");
+    private final VBox resultsBox = new VBox(10);
+    private final Label routeMessage = createMessageLabel();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
-                + "#f9fcff 0%, #eef5fc 55%, #e6f0fb 100%);");
-
-        Region topGlow = createGlow(440, "rgba(56,189,248,0.24)");
-        StackPane.setAlignment(topGlow, Pos.TOP_RIGHT);
-        topGlow.setTranslateX(175);
-        topGlow.setTranslateY(-210);
-
-        Region bottomGlow = createGlow(360, "rgba(37,99,235,0.14)");
-        StackPane.setAlignment(bottomGlow, Pos.BOTTOM_LEFT);
-        bottomGlow.setTranslateX(-150);
-        bottomGlow.setTranslateY(170);
+                + "#f8fbff 0%, #eef5fc 58%, #e8f1fb 100%);");
 
         BorderPane shell = new BorderPane();
-        shell.setPadding(new Insets(26, 36, 20, 36));
+        shell.setPadding(new Insets(24, 32, 16, 32));
+        shell.setTop(createHeader());
+        shell.setBottom(createFooter());
 
-        VBox header = createHeader();
-        VBox content = createContent();
-        HBox footer = createFooter();
-
-        ScrollPane pageScroller = new ScrollPane(content);
-        pageScroller.setFitToWidth(true);
-        pageScroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        pageScroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        pageScroller.setPannable(true);
-        pageScroller.setStyle("-fx-background: transparent;"
+        ScrollPane scroller = new ScrollPane(createMainPanel());
+        scroller.setFitToWidth(true);
+        scroller.setFitToHeight(true);
+        scroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scroller.setPannable(true);
+        scroller.setStyle("-fx-background: transparent;"
                 + "-fx-background-color: transparent;"
                 + "-fx-padding: 0;");
 
-        shell.setTop(header);
-        shell.setCenter(pageScroller);
-        shell.setBottom(footer);
+        shell.setCenter(scroller);
+        BorderPane.setMargin(scroller, new Insets(20, 0, 12, 0));
 
-        BorderPane.setMargin(pageScroller, new Insets(22, 0, 18, 0));
-        BorderPane.setMargin(footer, new Insets(14, 2, 0, 2));
+        getChildren().add(shell);
 
-        getChildren().addAll(topGlow, bottomGlow, shell);
-    }
-
-    private Region createGlow(double size, String color) {
-        Region glow = new Region();
-        glow.setPrefSize(size, size);
-        glow.setMinSize(size, size);
-        glow.setMaxSize(size, size);
-        glow.setMouseTransparent(true);
-        glow.setStyle("-fx-background-radius: 50%;"
-                + "-fx-background-color: radial-gradient(center 50% 50%, radius 50%, "
-                + color + ", rgba(255,255,255,0));");
-        return glow;
+        configureStopList();
+        showEmptyForecast(
+                "Your forecast will appear here",
+                "Enter a route and departure details, then choose Get weather forecast.");
     }
 
     private VBox createHeader() {
         StackPane mark = new StackPane();
-        mark.setMinSize(46, 46);
-        mark.setPrefSize(46, 46);
-        mark.setMaxSize(46, 46);
+        mark.setMinSize(42, 42);
+        mark.setPrefSize(42, 42);
+        mark.setMaxSize(42, 42);
         mark.setStyle("-fx-background-color: linear-gradient(to bottom right, #0ea5e9, #2563eb);"
-                + "-fx-background-radius: 14;"
-                + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.30), 16, 0.10, 0, 5);");
+                + "-fx-background-radius: 13;"
+                + "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.22), 14, 0.10, 0, 4);");
 
         Label markLetter = new Label("W");
-        markLetter.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 24));
+        markLetter.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 21));
         markLetter.setStyle("-fx-text-fill: white;");
         mark.getChildren().add(markLetter);
 
         Label appName = new Label("Weather On The Way");
-        appName.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 19));
-        appName.setStyle("-fx-text-fill: " + COLOR_INK + ";");
+        appName.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 18));
+        appName.setStyle("-fx-text-fill: " + INK + ";");
 
-        Label tagline = new Label("Route-aware weather planning");
-        tagline.setFont(Font.font(FONT_FAMILY, 12));
-        tagline.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+        Label tagline = new Label("Plan the route. See the weather.");
+        tagline.setFont(Font.font(FONT_FAMILY, 11));
+        tagline.setStyle("-fx-text-fill: " + MUTED + ";");
 
         VBox brandText = new VBox(1, appName, tagline);
         brandText.setAlignment(Pos.CENTER_LEFT);
 
-        HBox brand = new HBox(12, mark, brandText);
+        HBox brand = new HBox(11, mark, brandText);
         brand.setAlignment(Pos.CENTER_LEFT);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox status = createStatusBadge();
+        Button resetButton = new Button("New trip");
+        resetButton.setFont(Font.font(FONT_FAMILY, 11));
+        resetButton.setStyle("-fx-background-color: transparent;"
+                + "-fx-text-fill: " + MUTED + ";"
+                + "-fx-cursor: hand;"
+                + "-fx-padding: 6 2 6 2;");
+        resetButton.setOnAction(event -> resetForm());
 
-        HBox headerRow = new HBox(16, brand, spacer, status);
-        headerRow.setAlignment(Pos.CENTER_LEFT);
+        HBox header = new HBox(12, brand, spacer, resetButton);
+        header.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(header);
+    }
+
+    private HBox createMainPanel() {
+        VBox planner = createPlannerPanel();
 
         Region divider = new Region();
-        divider.setPrefHeight(1);
-        divider.setStyle("-fx-background-color: rgba(16,42,67,0.08);");
+        divider.setMinWidth(1);
+        divider.setPrefWidth(1);
+        divider.setStyle("-fx-background-color: #eef2f7;");
 
-        VBox header = new VBox(18, headerRow, divider);
-        return header;
+        VBox forecast = createForecastPanel();
+        HBox.setHgrow(forecast, Priority.ALWAYS);
+
+        HBox main = new HBox(planner, divider, forecast);
+        main.setMinHeight(560);
+        main.setStyle("-fx-background-color: white;"
+                + "-fx-background-radius: 22;"
+                + "-fx-effect: dropshadow(gaussian, rgba(15,23,42,0.10), 36, 0.06, 0, 12);");
+        return main;
     }
 
-    private HBox createStatusBadge() {
-        Region dot = new Region();
-        dot.setMinSize(6, 6);
-        dot.setPrefSize(6, 6);
-        dot.setMaxSize(6, 6);
-        dot.setStyle("-fx-background-color: #38bdf8; -fx-background-radius: 50%;");
+    private VBox createPlannerPanel() {
+        Label title = new Label("Plan your route");
+        title.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 23));
+        title.setStyle("-fx-text-fill: " + INK + ";");
 
-        Label text = new Label("EARLY PREVIEW");
-        text.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        text.setStyle("-fx-text-fill: " + COLOR_ACCENT + ";");
+        Label subtitle = new Label("Add your cities, stops, and departure time.");
+        subtitle.setFont(Font.font(FONT_FAMILY, 12));
+        subtitle.setStyle("-fx-text-fill: " + MUTED + ";");
+        subtitle.setWrapText(true);
 
-        HBox badge = new HBox(7, dot, text);
-        badge.setAlignment(Pos.CENTER);
-        badge.setPadding(new Insets(6, 12, 6, 12));
-        badge.setStyle("-fx-background-color: rgba(37,99,235,0.08);"
-                + "-fx-background-radius: 999;"
-                + "-fx-border-color: rgba(37,99,235,0.14);"
-                + "-fx-border-radius: 999;");
-        return badge;
-    }
+        VBox heading = new VBox(3, title, subtitle);
 
-    private VBox createContent() {
-        VBox hero = createHero();
-        GridPane workspace = createWorkspace();
-        VBox weatherPlanCard = createWeatherPlanCard();
+        VBox origin = createField("From", originField, "Saint John");
+        VBox destination = createField("To", destinationField, "Halifax");
+        VBox travel = createField("Travel (h)", travelHoursField, "2.5");
+        travel.setMinWidth(96);
+        travel.setPrefWidth(96);
+        travel.setMaxWidth(96);
 
-        VBox content = new VBox(22, hero, workspace, weatherPlanCard);
-        VBox.setVgrow(workspace, Priority.ALWAYS);
-        return content;
-    }
+        HBox destinationRow = new HBox(10, destination, travel);
+        destination.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(destination, Priority.ALWAYS);
 
-    private VBox createHero() {
-        Region accentLine = new Region();
-        accentLine.setMinSize(24, 3);
-        accentLine.setPrefSize(24, 3);
-        accentLine.setMaxSize(24, 3);
-        accentLine.setStyle("-fx-background-color: linear-gradient(to right, #0ea5e9, #2563eb);"
-                + "-fx-background-radius: 2;");
+        VBox routeSection = new VBox(8,
+                createSectionLabel("ROUTE"),
+                origin,
+                destinationRow);
 
-        Label eyebrow = new Label("TRIP PLANNING WORKSPACE");
-        eyebrow.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        eyebrow.setStyle("-fx-text-fill: " + COLOR_ACCENT + ";");
+        VBox departureDate = createDateField("Departure date", departureDatePicker);
+        VBox departureTime = createField("Time", departureTimeField, "9:00 AM");
+        HBox departureRow = new HBox(10, departureDate, departureTime);
+        HBox.setHgrow(departureDate, Priority.ALWAYS);
+        HBox.setHgrow(departureTime, Priority.ALWAYS);
 
-        HBox eyebrowRow = new HBox(9, accentLine, eyebrow);
-        eyebrowRow.setAlignment(Pos.CENTER_LEFT);
+        VBox departureSection = new VBox(8,
+                createSectionLabel("DEPARTURE"),
+                departureRow);
 
-        Label headline = new Label("Plan the route. Know the weather.");
-        headline.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 34));
-        headline.setStyle("-fx-text-fill: " + COLOR_INK + ";");
-        headline.setWrapText(true);
-        headline.setMaxWidth(780);
+        stopCityField.setPromptText("Stop city");
+        stopMinutesField.setPromptText("Min");
+        styleInlineField(stopCityField);
+        styleInlineField(stopMinutesField);
+        stopMinutesField.setMinWidth(62);
+        stopMinutesField.setPrefWidth(62);
+        stopMinutesField.setMaxWidth(62);
 
-        Label supporting = new Label(
-                "Set up a trip, arrange intermediate stops, and see the forecast "
-                        + "for every leg of the journey.");
-        supporting.setFont(Font.font(FONT_FAMILY, 14));
-        supporting.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-        supporting.setWrapText(true);
-        supporting.setMaxWidth(680);
-
-        HBox chips = new HBox(8,
-                createChip("Route planning"),
-                createChip("Intermediate stops"),
-                createChip("Weather outlook"));
-
-        VBox hero = new VBox(10, eyebrowRow, headline, supporting, chips);
-        hero.setAlignment(Pos.TOP_LEFT);
-        return hero;
-    }
-
-    private Label createChip(String text) {
-        Label chip = new Label(text);
-        chip.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        chip.setPadding(new Insets(5, 10, 5, 10));
-        chip.setStyle("-fx-background-color: rgba(255,255,255,0.70);"
-                + "-fx-background-radius: 999;"
-                + "-fx-border-color: rgba(37,99,235,0.14);"
-                + "-fx-border-radius: 999;"
-                + "-fx-text-fill: #3f6f96;");
-        return chip;
-    }
-
-    private GridPane createWorkspace() {
-        VBox tripCard = createTripCard();
-        VBox stopsCard = createStopsCard();
-
-        ColumnConstraints tripColumn = new ColumnConstraints();
-        tripColumn.setPercentWidth(54);
-        tripColumn.setHgrow(Priority.ALWAYS);
-
-        ColumnConstraints stopsColumn = new ColumnConstraints();
-        stopsColumn.setPercentWidth(46);
-        stopsColumn.setHgrow(Priority.ALWAYS);
-
-        GridPane workspace = new GridPane();
-        workspace.setHgap(18);
-        workspace.getColumnConstraints().addAll(tripColumn, stopsColumn);
-        workspace.add(tripCard, 0, 0);
-        workspace.add(stopsCard, 1, 0);
-        workspace.setMaxWidth(Double.MAX_VALUE);
-        workspace.setMinWidth(0);
-
-        tripCard.setMinWidth(0);
-        stopsCard.setMinWidth(0);
-
-        GridPane.setHgrow(tripCard, Priority.ALWAYS);
-        GridPane.setVgrow(tripCard, Priority.ALWAYS);
-        GridPane.setHgrow(stopsCard, Priority.ALWAYS);
-        GridPane.setVgrow(stopsCard, Priority.ALWAYS);
-        return workspace;
-    }
-
-    private VBox createTripCard() {
-        VBox card = createCard();
-        HBox header = createCardHeader(
-                "01",
-                "Trip Creation",
-                "Enter the starting city, then add the final destination and travel time.");
-
-        Label startingCityLabel = new Label("Starting city");
-        startingCityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        startingCityLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
-
-        startingCityField.setPromptText("e.g. Saint John");
-        startingCityField.setPrefHeight(40);
-        startingCityField.setMaxWidth(Double.MAX_VALUE);
-        startingCityField.setFont(Font.font(FONT_FAMILY, 14));
-        startingCityField.setStyle(INPUT_STYLE);
-
-        Label hint = new Label("This is where the route will start.");
-        hint.setFont(Font.font(FONT_FAMILY, 10));
-        hint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-
-        GridPane destinationInputs = new GridPane();
-        destinationInputs.setHgap(8);
-        destinationInputs.setMinWidth(0);
-
-        ColumnConstraints destinationColumn = new ColumnConstraints();
-        destinationColumn.setPercentWidth(58);
-        destinationColumn.setHgrow(Priority.ALWAYS);
-
-        ColumnConstraints travelColumn = new ColumnConstraints();
-        travelColumn.setPercentWidth(42);
-        travelColumn.setHgrow(Priority.ALWAYS);
-
-        destinationInputs.getColumnConstraints().addAll(destinationColumn, travelColumn);
-
-        VBox destinationInput = createStopField(
-                "Destination city", finalDestinationCityField, "e.g. Halifax");
-        Label destinationHint = new Label("This is where the route will end.");
-        destinationHint.setFont(Font.font(FONT_FAMILY, 10));
-        destinationHint.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-        destinationHint.setWrapText(true);
-        destinationHint.setMaxWidth(Double.MAX_VALUE);
-        destinationInput.getChildren().add(destinationHint);
-
-        destinationInputs.add(destinationInput, 0, 0);
-        destinationInputs.add(createStopField(
-                "Travel (h)", finalTravelDurationField, "2.5"), 1, 0);
-
-        Button addDestinationButton = new Button("Add Destination");
-        addDestinationButton.setPrefHeight(38);
-        addDestinationButton.setMaxWidth(Double.MAX_VALUE);
-        addDestinationButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        addDestinationButton.setStyle(PRIMARY_BUTTON_STYLE);
-        addDestinationButton.setOnAction(event -> handleAddDestination());
-
-        finalDestinationMessage.setWrapText(true);
-        finalDestinationMessage.setFont(Font.font(FONT_FAMILY, 10));
-        finalDestinationMessage.setManaged(false);
-        finalDestinationMessage.setVisible(false);
-
-        Button createTripButton = new Button("Create Trip");
-        createTripButton.setDefaultButton(true);
-        createTripButton.setPrefHeight(40);
-        createTripButton.setMaxWidth(Double.MAX_VALUE);
-        createTripButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        createTripButton.setStyle(PRIMARY_BUTTON_STYLE);
-        createTripButton.setOnAction(event -> handleCreateTrip());
-
-        tripCreationMessage.setWrapText(true);
-        tripCreationMessage.setFont(Font.font(FONT_FAMILY, 10));
-        tripCreationMessage.setManaged(false);
-        tripCreationMessage.setVisible(false);
-
-        VBox form = new VBox(9,
-                startingCityLabel, startingCityField, hint,
-                destinationInputs,
-                addDestinationButton,
-                finalDestinationMessage,
-                createTripButton,
-                tripCreationMessage);
-        VBox.setVgrow(form, Priority.ALWAYS);
-
-        card.getChildren().addAll(header, form);
-        return card;
-    }
-
-    /**
-     * Passes the entered starting city and final destination city to the
-     * Coordinator. The travel time remains UI-only for now.
-     */
-    private void handleCreateTrip() {
-        String startingCity = startingCityField.getText() == null
-                ? ""
-                : startingCityField.getText().trim();
-        String destinationCity = finalDestinationCityField.getText() == null
-                ? ""
-                : finalDestinationCityField.getText().trim();
-
-        if (startingCity.isEmpty() || destinationCity.isEmpty()) {
-            showTripCreationMessage(
-                    "Enter both a starting city and a destination.", true);
-            if (startingCity.isEmpty()) {
-                startingCityField.requestFocus();
-            } else {
-                finalDestinationCityField.requestFocus();
-            }
-            return;
-        }
-
-        String coordinatorResponse = coordinator.initTrip(startingCity, destinationCity);
-        showTripCreationMessage(coordinatorResponse, false);
-    }
-
-    private void showTripCreationMessage(String text, boolean isError) {
-        tripCreationMessage.setText(text);
-        tripCreationMessage.setManaged(true);
-        tripCreationMessage.setVisible(true);
-        tripCreationMessage.setStyle("-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
-    }
-
-    private VBox createStopsCard() {
-        VBox card = createCard();
-        HBox header = createCardHeader(
-                "02",
-                "Stops",
-                "Add a city with travel time, then record its stop duration.");
-
-        GridPane inputs = new GridPane();
-        inputs.setHgap(8);
-        inputs.setMinWidth(0);
-
-        ColumnConstraints cityColumn = new ColumnConstraints();
-        cityColumn.setPercentWidth(40);
-        cityColumn.setHgrow(Priority.ALWAYS);
-
-        ColumnConstraints travelColumn = new ColumnConstraints();
-        travelColumn.setPercentWidth(30);
-        travelColumn.setHgrow(Priority.ALWAYS);
-
-        ColumnConstraints stopColumn = new ColumnConstraints();
-        stopColumn.setPercentWidth(30);
-        stopColumn.setHgrow(Priority.ALWAYS);
-
-        inputs.getColumnConstraints().addAll(cityColumn, travelColumn, stopColumn);
-        inputs.add(createStopField("City", stopCityField, "Moncton"), 0, 0);
-        inputs.add(createStopField("Travel (h)", travelDurationField, "1.5"), 1, 0);
-        inputs.add(createStopField("Stop (min)", stopDurationField, "20"), 2, 0);
-
-        Button addStopButton = new Button("Add Stop");
+        Button addStopButton = new Button("Add");
+        addStopButton.setStyle(SECONDARY_BUTTON_STYLE);
         addStopButton.setPrefHeight(38);
-        addStopButton.setMaxWidth(Double.MAX_VALUE);
-        addStopButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        addStopButton.setStyle(PRIMARY_BUTTON_STYLE);
         addStopButton.setOnAction(event -> handleAddStop());
 
-        stopMessage.setWrapText(true);
-        stopMessage.setFont(Font.font(FONT_FAMILY, 10));
-        stopMessage.setManaged(false);
-        stopMessage.setVisible(false);
+        HBox stopInput = new HBox(8, stopCityField, stopMinutesField, addStopButton);
+        HBox.setHgrow(stopCityField, Priority.ALWAYS);
 
-        ListView<String> stopList = new ListView<>(stopEntries);
-        stopList.setPrefHeight(100);
-        stopList.setMaxWidth(Double.MAX_VALUE);
-        stopList.setPlaceholder(new Label("No stops added yet."));
-        stopList.setStyle("-fx-background-color: #f7fafd;"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: #d7e5f2;"
-                + "-fx-border-radius: 10;"
-                + "-fx-padding: 4;"
-                + "-fx-control-inner-background: #f7fafd;");
-        VBox.setVgrow(stopList, Priority.ALWAYS);
+        VBox stopsSection = new VBox(8,
+                createSectionLabel("STOPS"),
+                stopInput,
+                stopListBox,
+                stopMessage);
 
-        VBox form = new VBox(8, inputs, addStopButton, stopMessage);
+        Button checkWeatherButton = new Button("Get weather forecast");
+        checkWeatherButton.setDefaultButton(true);
+        checkWeatherButton.setMaxWidth(Double.MAX_VALUE);
+        checkWeatherButton.setPrefHeight(44);
+        checkWeatherButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 13));
+        checkWeatherButton.setStyle(PRIMARY_BUTTON_STYLE);
+        checkWeatherButton.setOnAction(event -> handleCheckWeather());
 
-        card.getChildren().addAll(
-                header,
-                form,
-                stopList,
-                createCardNote("Travel duration is UI-only - no approved Coordinator method exists for it."));
-        return card;
+        VBox action = new VBox(7, checkWeatherButton, routeMessage);
+
+        Region grow = new Region();
+        VBox.setVgrow(grow, Priority.ALWAYS);
+
+        VBox panel = new VBox(18,
+                heading,
+                routeSection,
+                departureSection,
+                stopsSection,
+                grow,
+                action);
+        panel.setPadding(new Insets(26, 26, 24, 26));
+        panel.setMinWidth(360);
+        panel.setPrefWidth(390);
+        panel.setMaxWidth(420);
+        return panel;
     }
 
-    private VBox createWeatherPlanCard() {
-        VBox card = createCard();
-        HBox header = createCardHeader(
-                "03",
-                "Weather Plan",
-                "Choose the departure date and time, then generate the weather plan.");
+    private VBox createForecastPanel() {
+        Label title = new Label("Weather along the way");
+        title.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 21));
+        title.setStyle("-fx-text-fill: " + INK + ";");
 
-        GridPane inputs = new GridPane();
-        inputs.setHgap(8);
-        inputs.setMinWidth(0);
+        Label preview = new Label("PREVIEW");
+        preview.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 9));
+        preview.setStyle("-fx-background-color: #e0f2fe;"
+                + "-fx-text-fill: " + ACCENT_DARK + ";"
+                + "-fx-background-radius: 999;"
+                + "-fx-padding: 4 8 4 8;");
 
-        ColumnConstraints dateColumn = new ColumnConstraints();
-        dateColumn.setPercentWidth(50);
-        dateColumn.setHgrow(Priority.ALWAYS);
+        HBox titleRow = new HBox(9, title, preview);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
 
-        ColumnConstraints timeColumn = new ColumnConstraints();
-        timeColumn.setPercentWidth(50);
-        timeColumn.setHgrow(Priority.ALWAYS);
+        Label subtitle = new Label("City, arrival time, and rain chance for the trip.");
+        subtitle.setFont(Font.font(FONT_FAMILY, 12));
+        subtitle.setStyle("-fx-text-fill: " + MUTED + ";");
+        subtitle.setWrapText(true);
 
-        inputs.getColumnConstraints().addAll(dateColumn, timeColumn);
-        inputs.add(createDateField("Departure date", departureDatePicker), 0, 0);
-        inputs.add(createStopField(
-                "Departure time", departureTimeField, "e.g. 9:00 AM"), 1, 0);
+        VBox heading = new VBox(3, titleRow, subtitle);
 
-        Button generateButton = new Button("Generate Weather Plan");
-        generateButton.setPrefHeight(38);
-        generateButton.setMaxWidth(Double.MAX_VALUE);
-        generateButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        generateButton.setStyle(PRIMARY_BUTTON_STYLE);
-        generateButton.setOnAction(event -> handleGenerateWeatherPlan());
+        forecastContextLabel.setFont(Font.font(FONT_FAMILY, 11));
+        forecastContextLabel.setStyle("-fx-text-fill: " + FAINT + ";");
+        forecastContextLabel.setWrapText(true);
 
-        weatherPlanMessage.setWrapText(true);
-        weatherPlanMessage.setFont(Font.font(FONT_FAMILY, 10));
-        weatherPlanMessage.setManaged(false);
-        weatherPlanMessage.setVisible(false);
+        VBox.setVgrow(resultsBox, Priority.ALWAYS);
 
-        Label resultsLabel = new Label("Weather plan results");
-        resultsLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
-        resultsLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
-
-        TableView<Coordinator.WeatherEntry> resultsTable =
-                createWeatherResultsTable();
-
-        VBox form = new VBox(9,
-                inputs,
-                generateButton,
-                weatherPlanMessage,
-                resultsLabel,
-                resultsTable);
-
-        card.getChildren().addAll(
-                header,
-                form,
-                createCardNote("Weather results come from the Coordinator dummy response - no forecast, arrival-time, or time-zone logic yet."));
-        return card;
+        VBox panel = new VBox(16, heading, forecastContextLabel, resultsBox);
+        panel.setPadding(new Insets(26, 28, 24, 28));
+        panel.setStyle("-fx-background-color: #f8fafc;"
+                + "-fx-background-radius: 0 22 22 0;");
+        return panel;
     }
 
-    private TableView<Coordinator.WeatherEntry> createWeatherResultsTable() {
-        TableView<Coordinator.WeatherEntry> table =
-                new TableView<>(weatherPlanEntries);
-        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
-        table.setPrefHeight(150);
-        table.setMinHeight(120);
-        table.setMaxWidth(Double.MAX_VALUE);
-        table.setPlaceholder(new Label("Generate a weather plan to see results."));
-        table.setStyle("-fx-background-color: #f7fafd;"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: #d7e5f2;"
-                + "-fx-border-radius: 10;"
-                + "-fx-padding: 4;"
-                + "-fx-control-inner-background: #f7fafd;"
-                + "-fx-text-background-color: " + COLOR_INK + ";");
+    private VBox createField(String labelText, Control control, String prompt) {
+        Label label = new Label(labelText);
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
+        label.setStyle("-fx-text-fill: " + FAINT + ";");
 
-        URL tableStylesheet = getClass().getResource("weather-table.css");
-        if (tableStylesheet != null) {
-            table.getStylesheets().add(tableStylesheet.toExternalForm());
+        control.setMaxWidth(Double.MAX_VALUE);
+        control.setPrefHeight(38);
+        control.setStyle(FIELD_STYLE);
+
+        if (control instanceof TextField) {
+            ((TextField) control).setPromptText(prompt);
         }
 
-        TableColumn<Coordinator.WeatherEntry, String> cityColumn =
-                new TableColumn<>("City");
-        cityColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(data.getValue().getCityName()));
-        cityColumn.setPrefWidth(220);
-
-        TableColumn<Coordinator.WeatherEntry, String> arrivalColumn =
-                new TableColumn<>("Arrival time");
-        arrivalColumn.setCellValueFactory(data ->
-                new ReadOnlyStringWrapper(data.getValue().getArrivalTime()));
-        arrivalColumn.setPrefWidth(180);
-
-        TableColumn<Coordinator.WeatherEntry, Number> rainColumn =
-                new TableColumn<>("Rain chance");
-        rainColumn.setCellValueFactory(data ->
-                new ReadOnlyIntegerWrapper(data.getValue().getRainChancePercent()));
-        rainColumn.setCellFactory(column -> new TableCell<>() {
-            @Override
-            protected void updateItem(Number value, boolean empty) {
-                super.updateItem(value, empty);
-                setText(empty || value == null ? null : value.intValue() + "%");
-            }
-        });
-        rainColumn.setPrefWidth(140);
-
-        table.getColumns().add(cityColumn);
-        table.getColumns().add(arrivalColumn);
-        table.getColumns().add(rainColumn);
-        return table;
+        VBox box = new VBox(5, label, control);
+        box.setMinWidth(0);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
     }
 
     private VBox createDateField(String labelText, DatePicker picker) {
         Label label = new Label(labelText);
         label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        label.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+        label.setStyle("-fx-text-fill: " + FAINT + ";");
 
-        picker.setPromptText("e.g. 2026-12-15");
-        picker.setPrefHeight(34);
-        picker.setMinWidth(0);
+        picker.setPromptText("Select a date");
         picker.setMaxWidth(Double.MAX_VALUE);
-        picker.setStyle(INPUT_STYLE);
+        picker.setPrefHeight(38);
+        picker.setStyle(FIELD_STYLE);
 
         VBox box = new VBox(5, label, picker);
         box.setMinWidth(0);
@@ -619,19 +341,90 @@ public class HomeView extends StackPane {
         return box;
     }
 
-    /**
-     * Reads the selected departure date and entered time and sends them to the
-     * Coordinator as one start time.
-     */
-    private void handleGenerateWeatherPlan() {
-        LocalDate departureDate = departureDatePicker.getValue();
-        String timeText = departureTimeField.getText() == null
-                ? ""
-                : departureTimeField.getText().trim();
+    private void styleInlineField(TextField field) {
+        field.setPrefHeight(38);
+        field.setStyle(FIELD_STYLE);
+    }
 
-        if (departureDate == null || timeText.isEmpty()) {
-            showWeatherPlanMessage(
-                    "Choose a departure date and enter a time, e.g. 9:00 AM.", true);
+    private Label createSectionLabel(String text) {
+        Label label = new Label(text);
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 9));
+        label.setStyle("-fx-text-fill: " + FAINT + ";");
+        return label;
+    }
+
+    private static Label createMessageLabel() {
+        Label label = new Label();
+        label.setFont(Font.font(FONT_FAMILY, 11));
+        label.setWrapText(true);
+        label.setManaged(false);
+        label.setVisible(false);
+        return label;
+    }
+
+    private void configureStopList() {
+        stopEmptyLabel.setFont(Font.font(FONT_FAMILY, 11));
+        stopEmptyLabel.setStyle("-fx-text-fill: " + FAINT + ";"
+                + "-fx-padding: 8 2 2 2;");
+        stopListBox.getChildren().add(stopEmptyLabel);
+    }
+
+    private void handleAddStop() {
+        String city = readText(stopCityField);
+        String minutesText = readText(stopMinutesField);
+
+        if (city.isEmpty() || minutesText.isEmpty()) {
+            showMessage(stopMessage, "Enter a stop city and minutes.", true);
+            return;
+        }
+
+        int minutes;
+        try {
+            minutes = Integer.parseInt(minutesText);
+        } catch (NumberFormatException ex) {
+            showMessage(stopMessage, "Stop time must be a whole number of minutes.", true);
+            return;
+        }
+
+        if (minutes < 0) {
+            showMessage(stopMessage, "Stop time cannot be negative.", true);
+            return;
+        }
+
+        coordinator.addStop(city, minutes);
+        stopListBox.getChildren().remove(stopEmptyLabel);
+        stopListBox.getChildren().add(createStopRow(city, minutes));
+
+        showMessage(stopMessage, "Stop added.", false);
+        stopCityField.clear();
+        stopMinutesField.clear();
+        stopCityField.requestFocus();
+    }
+
+    private void handleCheckWeather() {
+        String origin = readText(originField);
+        String destination = readText(destinationField);
+        String travelText = readText(travelHoursField);
+        String timeText = readText(departureTimeField);
+        LocalDate departureDate = departureDatePicker.getValue();
+
+        if (origin.isEmpty() || destination.isEmpty() || travelText.isEmpty()
+                || departureDate == null || timeText.isEmpty()) {
+            showMessage(routeMessage,
+                    "Fill in both cities, travel time, date, and departure time.", true);
+            return;
+        }
+
+        double travelHours;
+        try {
+            travelHours = Double.parseDouble(travelText);
+        } catch (NumberFormatException ex) {
+            showMessage(routeMessage, "Travel time must be a number, e.g. 2.5.", true);
+            return;
+        }
+
+        if (!Double.isFinite(travelHours) || travelHours <= 0) {
+            showMessage(routeMessage, "Travel time must be greater than 0.", true);
             return;
         }
 
@@ -640,221 +433,237 @@ public class HomeView extends StackPane {
             departureTime = LocalTime.parse(
                     timeText.toUpperCase(Locale.US), TIME_FORMAT);
         } catch (DateTimeParseException ex) {
-            showWeatherPlanMessage(
-                    "Departure time must look like 9:00 AM.", true);
+            showMessage(routeMessage, "Departure time must look like 9:00 AM.", true);
             return;
         }
 
         LocalDateTime startTime = LocalDateTime.of(departureDate, departureTime);
-        List<Coordinator.WeatherEntry> results = coordinator.getForecast(startTime);
-        weatherPlanEntries.setAll(results);
 
-        if (results.isEmpty()) {
-            showWeatherPlanMessage("No weather results were returned.", true);
-        } else {
-            showWeatherPlanMessage("Weather plan generated.", false);
-        }
+        coordinator.initTrip(origin, destination);
+        coordinator.addCity(destination, travelHours);
+
+        List<Coordinator.WeatherEntry> entries = coordinator.getForecast(startTime);
+        renderForecast(entries, startTime);
+        showMessage(routeMessage, "Forecast ready.", false);
     }
 
-    private void showWeatherPlanMessage(String text, boolean isError) {
-        weatherPlanMessage.setText(text);
-        weatherPlanMessage.setManaged(true);
-        weatherPlanMessage.setVisible(true);
-        weatherPlanMessage.setStyle(
-                "-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
-    }
+    private void renderForecast(List<Coordinator.WeatherEntry> entries,
+            LocalDateTime startTime) {
+        resultsBox.getChildren().clear();
 
-    private VBox createStopField(String labelText, TextField field, String prompt) {
-        Label label = new Label(labelText);
-        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
-        label.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-
-        field.setPromptText(prompt);
-        field.setPrefHeight(34);
-        field.setMinWidth(0);
-        field.setMaxWidth(Double.MAX_VALUE);
-        field.setFont(Font.font(FONT_FAMILY, 12));
-        field.setStyle(INPUT_STYLE);
-
-        VBox box = new VBox(5, label, field);
-        box.setMinWidth(0);
-        box.setMaxWidth(Double.MAX_VALUE);
-        return box;
-    }
-
-    /**
-     * Reads the entered stop city, travel duration, and stop duration.
-     *
-     * <p>Only the stop city and stop duration are sent to the Coordinator,
-     * matching the ADD STOP sequence. The travel duration is validated and
-     * kept in the UI-only stop list because the approved design has no
-     * Coordinator method for it.</p>
-     */
-    private void handleAddStop() {
-        String stopCity = stopCityField.getText() == null
-                ? ""
-                : stopCityField.getText().trim();
-        String travelText = travelDurationField.getText() == null
-                ? ""
-                : travelDurationField.getText().trim();
-        String stopText = stopDurationField.getText() == null
-                ? ""
-                : stopDurationField.getText().trim();
-
-        if (stopCity.isEmpty() || travelText.isEmpty() || stopText.isEmpty()) {
-            showStopMessage("Enter a city, travel duration, and stop duration.", true);
+        if (entries == null || entries.isEmpty()) {
+            showEmptyForecast("No forecast available",
+                    "The Coordinator returned no weather rows for this trip.");
             return;
         }
 
-        double travelHours;
-        try {
-            travelHours = Double.parseDouble(travelText);
-        } catch (NumberFormatException ex) {
-            showStopMessage("Travel duration must be a number, e.g. 1.5.", true);
-            return;
+        for (Coordinator.WeatherEntry entry : entries) {
+            resultsBox.getChildren().add(createWeatherRow(entry));
         }
 
-        int stopMinutes;
-        try {
-            stopMinutes = Integer.parseInt(stopText);
-        } catch (NumberFormatException ex) {
-            showStopMessage("Stop duration must be a whole number of minutes.", true);
-            return;
-        }
-
-        if (!Double.isFinite(travelHours) || travelHours <= 0 || stopMinutes < 0) {
-            showStopMessage("Travel must be greater than 0 and stop duration cannot be negative.", true);
-            return;
-        }
-
-        String coordinatorResponse = coordinator.addStop(stopCity, stopMinutes);
-        stopEntries.add(stopCity + " | " + travelHours + " h travel | " + stopMinutes + " min stop");
-        showStopMessage(coordinatorResponse, false);
-
-        stopCityField.clear();
-        travelDurationField.clear();
-        stopDurationField.clear();
-        stopCityField.requestFocus();
+        forecastContextLabel.setText("Departure " + startTime.format(CONTEXT_FORMAT));
     }
 
-    private void showStopMessage(String text, boolean isError) {
-        stopMessage.setText(text);
-        stopMessage.setManaged(true);
-        stopMessage.setVisible(true);
-        stopMessage.setStyle("-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
+    private void showEmptyForecast(String titleText, String bodyText) {
+        Label title = new Label(titleText);
+        title.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 16));
+        title.setStyle("-fx-text-fill: " + INK + ";");
+        title.setWrapText(true);
+        title.setAlignment(Pos.CENTER);
+
+        Label body = new Label(bodyText);
+        body.setFont(Font.font(FONT_FAMILY, 11));
+        body.setStyle("-fx-text-fill: " + MUTED + ";");
+        body.setWrapText(true);
+        body.setMaxWidth(310);
+        body.setAlignment(Pos.CENTER);
+
+        VBox empty = new VBox(8, createRouteGlyph(), title, body);
+        empty.setAlignment(Pos.CENTER);
+        empty.setPadding(new Insets(54, 24, 54, 24));
+        VBox.setVgrow(empty, Priority.ALWAYS);
+
+        resultsBox.getChildren().setAll(empty);
+        forecastContextLabel.setText("Forecast preview");
     }
 
-    /**
-     * Validates the final destination city and travel time, then passes both to
-     * {@link Coordinator#addCity(String, double)}.
-     *
-     * <p>The approved ADD CITY sequence includes a time-zone parameter, but time
-     * zones are out of scope for this submission, so the time-zone argument is
-     * omitted.</p>
-     */
-    private void handleAddDestination() {
-        String destinationCity = finalDestinationCityField.getText() == null
-                ? ""
-                : finalDestinationCityField.getText().trim();
-        String travelText = finalTravelDurationField.getText() == null
-                ? ""
-                : finalTravelDurationField.getText().trim();
+    private HBox createRouteGlyph() {
+        Region start = createGlyphDot();
+        Region middle = createGlyphDot();
+        Region end = createGlyphDot();
 
-        if (destinationCity.isEmpty() || travelText.isEmpty()) {
-            showFinalDestinationMessage(
-                    "Enter a destination city and travel duration.", true);
-            return;
-        }
-
-        double travelHours;
-        try {
-            travelHours = Double.parseDouble(travelText);
-        } catch (NumberFormatException ex) {
-            showFinalDestinationMessage(
-                    "Travel duration must be a number, e.g. 2.5.", true);
-            return;
-        }
-
-        if (!Double.isFinite(travelHours) || travelHours <= 0) {
-            showFinalDestinationMessage(
-                    "Travel duration must be greater than 0.", true);
-            return;
-        }
-
-        String coordinatorResponse = coordinator.addCity(destinationCity, travelHours);
-        showFinalDestinationMessage(coordinatorResponse, false);
+        HBox glyph = new HBox(0, start, createGlyphLine(), middle,
+                createGlyphLine(), end);
+        glyph.setAlignment(Pos.CENTER);
+        glyph.setPadding(new Insets(0, 0, 6, 0));
+        return glyph;
     }
 
-    private void showFinalDestinationMessage(String text, boolean isError) {
-        finalDestinationMessage.setText(text);
-        finalDestinationMessage.setManaged(true);
-        finalDestinationMessage.setVisible(true);
-        finalDestinationMessage.setStyle(
-                "-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
+    private Region createGlyphDot() {
+        Region dot = new Region();
+        dot.setMinSize(9, 9);
+        dot.setPrefSize(9, 9);
+        dot.setMaxSize(9, 9);
+        dot.setStyle("-fx-background-color: #93c5fd; -fx-background-radius: 50%;");
+        return dot;
     }
 
-    private VBox createCard() {
-        VBox card = new VBox(18);
-        card.setPadding(new Insets(22));
-        card.setMaxWidth(Double.MAX_VALUE);
-        card.setMaxHeight(Double.MAX_VALUE);
-        card.setStyle(CARD_STYLE);
-        return card;
+    private Region createGlyphLine() {
+        Region line = new Region();
+        line.setMinSize(34, 2);
+        line.setPrefSize(34, 2);
+        line.setMaxSize(34, 2);
+        line.setStyle("-fx-background-color: #dbeafe;");
+        return line;
     }
 
-    private HBox createCardHeader(String step, String title, String description) {
-        StackPane stepBadge = new StackPane();
-        stepBadge.setMinSize(32, 32);
-        stepBadge.setPrefSize(32, 32);
-        stepBadge.setMaxSize(32, 32);
-        stepBadge.setStyle("-fx-background-color: linear-gradient(to bottom right, #e0f2fe, #dbeafe);"
-                + "-fx-background-radius: 10;"
-                + "-fx-border-color: rgba(37,99,235,0.10);"
-                + "-fx-border-radius: 10;");
+    private HBox createWeatherRow(Coordinator.WeatherEntry entry) {
+        StackPane marker = new StackPane();
+        marker.setMinSize(38, 38);
+        marker.setPrefSize(38, 38);
+        marker.setMaxSize(38, 38);
+        marker.setStyle("-fx-background-color: #e0f2fe; -fx-background-radius: 12;");
 
-        Label stepText = new Label(step);
-        stepText.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 11));
-        stepText.setStyle("-fx-text-fill: " + COLOR_ACCENT + ";");
-        stepBadge.getChildren().add(stepText);
+        Label markerText = new Label(initialOf(entry.getCityName()));
+        markerText.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 14));
+        markerText.setStyle("-fx-text-fill: " + ACCENT_DARK + ";");
+        marker.getChildren().add(markerText);
 
-        Label titleLabel = new Label(title);
-        titleLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 17));
-        titleLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
+        Label city = new Label(entry.getCityName());
+        city.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 15));
+        city.setStyle("-fx-text-fill: " + INK + ";");
 
-        Label descriptionLabel = new Label(description);
-        descriptionLabel.setFont(Font.font(FONT_FAMILY, 11));
-        descriptionLabel.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
-        descriptionLabel.setWrapText(true);
+        Label rainCaption = new Label("Chance of rain");
+        rainCaption.setFont(Font.font(FONT_FAMILY, 10));
+        rainCaption.setStyle("-fx-text-fill: " + MUTED + ";");
 
-        VBox text = new VBox(2, titleLabel, descriptionLabel);
-        HBox header = new HBox(11, stepBadge, text);
-        header.setAlignment(Pos.TOP_LEFT);
-        return header;
+        VBox place = new VBox(2, city, rainCaption);
+        place.setMinWidth(0);
+        HBox.setHgrow(place, Priority.ALWAYS);
+
+        Label arrival = new Label(entry.getArrivalTime());
+        arrival.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 14));
+        arrival.setStyle("-fx-text-fill: " + INK + ";");
+
+        Label arrivalCaption = new Label("Arrival");
+        arrivalCaption.setFont(Font.font(FONT_FAMILY, 10));
+        arrivalCaption.setStyle("-fx-text-fill: " + MUTED + ";");
+
+        VBox time = new VBox(2, arrival, arrivalCaption);
+        time.setMinWidth(74);
+
+        Label chance = new Label(entry.getRainChancePercent() + "%");
+        chance.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 15));
+        chance.setStyle("-fx-background-color: #f0f9ff;"
+                + "-fx-text-fill: " + ACCENT_DARK + ";"
+                + "-fx-background-radius: 999;"
+                + "-fx-padding: 6 10 6 10;");
+
+        VBox rain = new VBox(2, chance);
+        rain.setAlignment(Pos.CENTER_RIGHT);
+
+        HBox row = new HBox(13, marker, place, time, rain);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(15));
+        row.setStyle("-fx-background-color: white;"
+                + "-fx-background-radius: 15;"
+                + "-fx-border-color: #e8eef6;"
+                + "-fx-border-radius: 15;");
+        return row;
     }
 
-    private Label createCardNote(String text) {
-        Label note = new Label(text);
-        note.setFont(Font.font(FONT_FAMILY, 10));
-        note.setStyle("-fx-text-fill: " + COLOR_FAINT + ";");
-        note.setWrapText(true);
-        note.setMaxWidth(Double.MAX_VALUE);
-        return note;
-    }
+    private HBox createStopRow(String city, int minutes) {
+        Region dot = new Region();
+        dot.setMinSize(7, 7);
+        dot.setPrefSize(7, 7);
+        dot.setMaxSize(7, 7);
+        dot.setStyle("-fx-background-color: #38bdf8; -fx-background-radius: 50%;");
 
-    private HBox createFooter() {
-        Label left = new Label("Weather On The Way - CS 2043 Group 4");
-        left.setFont(Font.font(FONT_FAMILY, 10));
-        left.setStyle("-fx-text-fill: " + COLOR_FAINT + ";");
+        Label cityLabel = new Label(city);
+        cityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 11));
+        cityLabel.setStyle("-fx-text-fill: " + INK + ";");
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label right = new Label("JavaFX - BlueJ compatible");
+        Label duration = new Label(minutes + " min");
+        duration.setFont(Font.font(FONT_FAMILY, 10));
+        duration.setStyle("-fx-background-color: #eef2ff;"
+                + "-fx-text-fill: #4f46e5;"
+                + "-fx-background-radius: 999;"
+                + "-fx-padding: 3 8 3 8;");
+
+        HBox row = new HBox(8, dot, cityLabel, spacer, duration);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.setPadding(new Insets(8, 10, 8, 10));
+        row.setStyle("-fx-background-color: #f8fafc;"
+                + "-fx-background-radius: 10;"
+                + "-fx-border-color: #edf2f7;"
+                + "-fx-border-radius: 10;");
+        return row;
+    }
+
+    private String initialOf(String text) {
+        if (text == null || text.isEmpty()) {
+            return "?";
+        }
+        return text.substring(0, 1).toUpperCase(Locale.US);
+    }
+
+    private String readText(TextField field) {
+        String text = field.getText();
+        return text == null ? "" : text.trim();
+    }
+
+    private void showMessage(Label label, String text, boolean isError) {
+        label.setText(text);
+        label.setManaged(true);
+        label.setVisible(true);
+        label.setStyle("-fx-text-fill: " + (isError ? "#b91c1c" : "#0f766e") + ";");
+    }
+
+    private void hideMessage(Label label) {
+        label.setText("");
+        label.setManaged(false);
+        label.setVisible(false);
+    }
+
+    private void resetForm() {
+        originField.clear();
+        destinationField.clear();
+        travelHoursField.clear();
+        departureDatePicker.setValue(null);
+        departureTimeField.clear();
+        stopCityField.clear();
+        stopMinutesField.clear();
+
+        stopListBox.getChildren().clear();
+        stopListBox.getChildren().add(stopEmptyLabel);
+
+        hideMessage(routeMessage);
+        hideMessage(stopMessage);
+        showEmptyForecast(
+                "Your forecast will appear here",
+                "Enter a route and departure details, then choose Get weather forecast.");
+
+        originField.requestFocus();
+    }
+
+    private HBox createFooter() {
+        Label left = new Label("Weather On The Way");
+        left.setFont(Font.font(FONT_FAMILY, 10));
+        left.setStyle("-fx-text-fill: " + FAINT + ";");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label right = new Label("CS 2043 - Group 4");
         right.setFont(Font.font(FONT_FAMILY, 10));
-        right.setStyle("-fx-text-fill: " + COLOR_FAINT + ";");
+        right.setStyle("-fx-text-fill: " + FAINT + ";");
 
         HBox footer = new HBox(10, left, spacer, right);
         footer.setAlignment(Pos.CENTER_LEFT);
+        footer.setPadding(new Insets(0, 2, 0, 2));
         return footer;
     }
 }
