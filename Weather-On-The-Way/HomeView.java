@@ -1,10 +1,14 @@
+import java.net.URL;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Locale;
 
+import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -14,6 +18,9 @@ import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.ColumnConstraints;
@@ -37,9 +44,10 @@ import javafx.scene.text.FontWeight;
  * {@link Coordinator#addCity(String, double)}. The stops area collects a stop
  * city, travel time, and stop time. The stop time is passed to
  * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
- * sequence. The weather-plan area collects a departure date and time and sends
- * them to {@link Coordinator#getForecast(LocalDateTime)} as a dummy request.
- * No trip data or forecasts are stored yet.</p>
+ * sequence. The weather-plan area collects a departure date and time, sends
+ * them to {@link Coordinator#getForecast(LocalDateTime)}, and displays the
+ * returned city, arrival time, and rain chance in a results table. No trip data
+ * or forecasts are stored yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -92,6 +100,8 @@ public class HomeView extends StackPane {
     private final DatePicker departureDatePicker = new DatePicker();
     private final TextField departureTimeField = new TextField();
     private final Label weatherPlanMessage = new Label();
+    private final ObservableList<Coordinator.WeatherEntry> weatherPlanEntries =
+            FXCollections.observableArrayList();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
@@ -519,13 +529,77 @@ public class HomeView extends StackPane {
         weatherPlanMessage.setManaged(false);
         weatherPlanMessage.setVisible(false);
 
-        VBox form = new VBox(9, inputs, generateButton, weatherPlanMessage);
+        Label resultsLabel = new Label("Weather plan results");
+        resultsLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        resultsLabel.setStyle("-fx-text-fill: " + COLOR_INK + ";");
+
+        TableView<Coordinator.WeatherEntry> resultsTable =
+                createWeatherResultsTable();
+
+        VBox form = new VBox(9,
+                inputs,
+                generateButton,
+                weatherPlanMessage,
+                resultsLabel,
+                resultsTable);
 
         card.getChildren().addAll(
                 header,
                 form,
-                createCardNote("Weather generation is a dummy response - no forecast, arrival-time, or time-zone logic yet."));
+                createCardNote("Weather results come from the Coordinator dummy response - no forecast, arrival-time, or time-zone logic yet."));
         return card;
+    }
+
+    private TableView<Coordinator.WeatherEntry> createWeatherResultsTable() {
+        TableView<Coordinator.WeatherEntry> table =
+                new TableView<>(weatherPlanEntries);
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        table.setPrefHeight(150);
+        table.setMinHeight(120);
+        table.setMaxWidth(Double.MAX_VALUE);
+        table.setPlaceholder(new Label("Generate a weather plan to see results."));
+        table.setStyle("-fx-background-color: #f7fafd;"
+                + "-fx-background-radius: 10;"
+                + "-fx-border-color: #d7e5f2;"
+                + "-fx-border-radius: 10;"
+                + "-fx-padding: 4;"
+                + "-fx-control-inner-background: #f7fafd;"
+                + "-fx-text-background-color: " + COLOR_INK + ";");
+
+        URL tableStylesheet = getClass().getResource("weather-table.css");
+        if (tableStylesheet != null) {
+            table.getStylesheets().add(tableStylesheet.toExternalForm());
+        }
+
+        TableColumn<Coordinator.WeatherEntry, String> cityColumn =
+                new TableColumn<>("City");
+        cityColumn.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(data.getValue().getCityName()));
+        cityColumn.setPrefWidth(220);
+
+        TableColumn<Coordinator.WeatherEntry, String> arrivalColumn =
+                new TableColumn<>("Arrival time");
+        arrivalColumn.setCellValueFactory(data ->
+                new ReadOnlyStringWrapper(data.getValue().getArrivalTime()));
+        arrivalColumn.setPrefWidth(180);
+
+        TableColumn<Coordinator.WeatherEntry, Number> rainColumn =
+                new TableColumn<>("Rain chance");
+        rainColumn.setCellValueFactory(data ->
+                new ReadOnlyIntegerWrapper(data.getValue().getRainChancePercent()));
+        rainColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(Number value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty || value == null ? null : value.intValue() + "%");
+            }
+        });
+        rainColumn.setPrefWidth(140);
+
+        table.getColumns().add(cityColumn);
+        table.getColumns().add(arrivalColumn);
+        table.getColumns().add(rainColumn);
+        return table;
     }
 
     private VBox createDateField(String labelText, DatePicker picker) {
@@ -572,8 +646,14 @@ public class HomeView extends StackPane {
         }
 
         LocalDateTime startTime = LocalDateTime.of(departureDate, departureTime);
-        String coordinatorResponse = coordinator.getForecast(startTime);
-        showWeatherPlanMessage(coordinatorResponse, false);
+        List<Coordinator.WeatherEntry> results = coordinator.getForecast(startTime);
+        weatherPlanEntries.setAll(results);
+
+        if (results.isEmpty()) {
+            showWeatherPlanMessage("No weather results were returned.", true);
+        } else {
+            showWeatherPlanMessage("Weather plan generated.", false);
+        }
     }
 
     private void showWeatherPlanMessage(String text, boolean isError) {
