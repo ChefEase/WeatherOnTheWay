@@ -1,0 +1,13 @@
+#BlueJ class context
+comment0.target=Coordinator
+comment0.text=\r\n\ Minimal\ Coordinator\ stub\ for\ the\ current\ UI\ step.\r\n\r\n\ <p>This\ class\ supports\ the\ Create\ Trip\ wiring\ and\ the\ Add\ Stop\ sequence.\r\n\ Trip\ storage,\ travel\ details,\ weather,\ and\ arrival\ calculations\ are\ not\r\n\ implemented\ here.</p>\r\n\r\n\ <p><strong>Contract\ note\:</strong>\ {@code\ FinalClassDiagram.pdf}\ does\ not\r\n\ list\ any\ stop\ method\ on\ Coordinator.\ {@link\ \#addStop(String,\ int)}\ follows\r\n\ the\ older\ ADD\ STOP\ sequence\ ({@code\ UI\ ->\ Coordinator.addStop(cityName,\r\n\ duration)})\ so\ the\ UI\ can\ be\ exercised,\ but\ it\ is\ a\ temporary\ dummy\ and\r\n\ must\ be\ replaced\ by\ the\ approved\ Coordinator/domain\ methods\ before\ real\r\n\ stop\ data\ is\ stored.</p>\r\n
+comment1.params=startCity\ destCity
+comment1.target=java.lang.String\ initTrip(java.lang.String,\ java.lang.String)
+comment1.text=\r\n\ Dummy\ trip\ initialisation\ used\ by\ the\ trip-creation\ UI.\r\n\r\n\ @param\ startCity\ user-entered\ starting\ city\r\n\ @param\ destCity\ user-entered\ destination\ city\r\n\ @return\ a\ dummy\ response\ for\ the\ UI\ to\ display\r\n
+comment2.params=cityName\ travelTime
+comment2.target=java.lang.String\ addCity(java.lang.String,\ double)
+comment2.text=\r\n\ Dummy\ destination\ update\ used\ by\ the\ final-destination\ UI.\r\n\r\n\ <p>Mirrors\ the\ ADD\ CITY\ sequence\ with\ the\ time-zone\ parameter\ removed,\r\n\ because\ time\ zones\ are\ out\ of\ scope\ for\ this\ submission.</p>\r\n\r\n\ @param\ cityName\ user-entered\ destination\ city\r\n\ @param\ travelTime\ travel\ duration\ to\ the\ destination,\ in\ hours\r\n\ @return\ a\ dummy\ response\ for\ the\ UI\ to\ display\r\n
+comment3.params=stopCity\ stopMinutes
+comment3.target=java.lang.String\ addStop(java.lang.String,\ int)
+comment3.text=\r\n\ Dummy\ stop-duration\ update\ used\ by\ the\ stops\ UI.\r\n\r\n\ <p>Mirrors\ the\ ADD\ STOP\ sequence\ call\r\n\ {@code\ addStop(cityName,\ duration)}.\ The\ duration\ here\ is\ the\r\n\ <em>stop</em>\ duration\ in\ minutes,\ not\ the\ travel\ duration.</p>\r\n\r\n\ @param\ stopCity\ user-entered\ stop\ city\r\n\ @param\ stopMinutes\ stop\ duration,\ in\ minutes\r\n\ @return\ a\ dummy\ response\ for\ the\ UI\ to\ display\r\n
+numComments=4
