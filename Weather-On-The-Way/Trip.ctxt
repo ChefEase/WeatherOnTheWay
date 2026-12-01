@@ -1,0 +1,34 @@
+#BlueJ class context
+#Mon Nov 30 20:30:18 AST 2026
+comment0.target=Trip
+comment0.text=\r\n A trip with cities, route segments, and a forecast plan.\r\n\r\n <p>This class follows the Trip details on page 16 of\r\n Subm4_solution.pdf and the Trip lifeline used on pages 3 to 14. It keeps\r\n the required collections, the forecast plan, the trip name, and the\r\n previous city.</p>\r\n\r\n <p>Submission 5\: the operational methods are deliberately dummy methods.\r\n There is no real city management, saving/loading, arrival-time calculation,\r\n reversing, variability handling, or time-zone logic yet.</p>\r\n
+comment1.params=tripName
+comment1.target=Trip(java.lang.String)
+comment1.text=\r\n Creates a new trip with empty collections.\r\n\r\n <p>This matches the page 3 creation {@code Trip(name)}.</p>\r\n\r\n @param tripName the name of the trip\r\n
+comment10.params=websiteConnector
+comment10.target=void getForecast(WebsiteConnector)
+comment10.text=\r\n Dummy version of the GET FORECAST operation from page 13.\r\n\r\n @param websiteConnector the weather connector that would be used\r\n
+comment11.target=java.lang.String prepDisplay()
+comment11.text=\r\n Returns the display text held by the forecast plan.\r\n\r\n <p>This matches the page 14 call to {@code prepDisplay()}.</p>\r\n\r\n @return the forecast display text\r\n
+comment2.params=cityName
+comment2.target=void addOrigin(java.lang.String)
+comment2.text=\r\n Dummy version of the ADD ORIGIN CITY operation from page 4.\r\n\r\n @param cityName the starting city name\r\n
+comment3.params=cityName travelTime timeZoneChange
+comment3.target=void addCity(java.lang.String, int, int)
+comment3.text=\r\n Dummy version of the ADD CITY operation from page 5.\r\n\r\n @param cityName the city name\r\n @param travelTime the travel time for the leg\r\n @param timeZoneChange the time-zone change for the leg\r\n
+comment4.params=cityName duration
+comment4.target=void addStop(java.lang.String, int)
+comment4.text=\r\n Dummy version of the ADD STOP operation from page 6.\r\n\r\n @param cityName the city that has the stop\r\n @param duration the stop duration\r\n
+comment5.target=void saveTrip()
+comment5.text=\r\n Dummy version of the SAVE TRIP operation from page 7.\r\n
+comment6.params=scanner
+comment6.target=java.lang.String load(java.util.Scanner)
+comment6.text=\r\n Dummy version of the LOAD TRIP operation from page 8.\r\n\r\n @param scanner the scanner that would read the saved trip\r\n @return dummy trip information for the UI\r\n
+comment7.target=Trip reverse()
+comment7.text=\r\n Dummy version of the REVERSE TRIP operation from page 9.\r\n\r\n @return the current trip unchanged\r\n
+comment8.params=startTime percentVariability
+comment8.target=void calculateTimes(java.lang.String, float)
+comment8.text=\r\n Dummy version of the CALCULATE TIMES operation from page 12.\r\n\r\n @param startTime the trip start time\r\n @param percentVariability the variability percentage\r\n
+comment9.target=void initForecastPlan()
+comment9.text=\r\n Creates a new empty forecast plan.\r\n\r\n <p>This matches the page 11 call to {@code initForecastPlan()}.</p>\r\n
+numComments=12

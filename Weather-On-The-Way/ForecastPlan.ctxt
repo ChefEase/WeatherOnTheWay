@@ -1,0 +1,12 @@
+#BlueJ class context
+#Mon Nov 30 19:46:16 AST 2026
+comment0.target=ForecastPlan
+comment0.text=\r\n Stores the forecast information that the UI will display.\r\n\r\n <p>This class follows the ForecastPlan lifeline used in\r\n Subm4_solution.pdf pages 13, 14 and 15. The Trip adds one entry for each\r\n city, and then asks this class for a display string.</p>\r\n\r\n <p>Submission 5\: the entries are dummy display strings. No real weather\r\n retrieval, percentage calculation, arrival-time calculation, or\r\n persistence is performed here.</p>\r\n
+comment1.target=ForecastPlan()
+comment1.text=\r\n Creates an empty forecast plan.\r\n
+comment2.params=cityName time forecastInfo
+comment2.target=void addEntry(java.lang.String, java.lang.String, java.lang.String)
+comment2.text=\r\n Adds one forecast entry for a city.\r\n\r\n <p>This matches the page 13 call\r\n {@code addEntry(cityName, time, forecastInfo)}.</p>\r\n\r\n @param cityName the city name\r\n @param time the time to display\r\n @param forecastInfo the forecast information to display\r\n
+comment3.target=java.lang.String toString()
+comment3.text=\r\n Returns all forecast entries as one display string.\r\n\r\n <p>This matches the page 14 call {@code toString()}.</p>\r\n\r\n @return the formatted forecast entries\r\n
+numComments=4

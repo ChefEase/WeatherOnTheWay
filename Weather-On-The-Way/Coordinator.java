@@ -3,31 +3,135 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Minimal Coordinator stub for the current UI step.
+ * Coordinates the JavaFX UI and the model classes.
  *
- * <p>This class supports the Create Trip, Add Destination, Add Stop, and
- * weather-plan request wiring. Trip storage, real travel details, real
- * forecasts, time-zone handling, and arrival calculations are not
- * implemented here.</p>
- *
- * <p><strong>Contract note:</strong> {@code FinalClassDiagram.pdf} does not
- * list any stop method on Coordinator. {@link #addStop(String, int)} follows
- * the older ADD STOP sequence ({@code UI -> Coordinator.addStop(cityName,
- * duration)}) so the UI can be exercised, but it is a temporary dummy and
- * must be replaced by the approved Coordinator/domain methods before real
- * stop data is stored.</p>
+ * <p>This follows the coordinator lifeline used in Subm4_solution.pdf and
+ * keeps the methods required by the existing JavaFX UI. Submission 5: every
+ * operation is a dummy. There is no real trip management, calculation,
+ * storage, external request, or sequence validation.</p>
  */
 public class Coordinator {
 
+    private Trip currentTrip;
+    private EnvCanConnector envCanConnector;
+    private WeatherNetworkConnector weatherNetworkConnector;
+
     /**
-     * Dummy trip initialisation used by the trip-creation UI.
+     * Creates the coordinator and its structural connector objects.
      *
-     * @param startCity user-entered starting city
-     * @param destCity user-entered destination city
-     * @return a dummy response for the UI to display
+     * <p>This follows the INIT sequence on page 2, but no website connection
+     * is made.</p>
+     */
+    public Coordinator() {
+        currentTrip = null;
+        envCanConnector = new EnvCanConnector();
+        weatherNetworkConnector = new WeatherNetworkConnector();
+    }
+
+    /**
+     * Dummy trip initialisation used by the existing JavaFX UI.
+     *
+     * @param startCity the starting city entered in the UI
+     * @param destCity the destination city entered in the UI
+     * @return a dummy message for the UI
      */
     public String initTrip(String startCity, String destCity) {
         return "Coordinator received trip: " + startCity + " -> " + destCity + ".";
+    }
+
+    /**
+     * Dummy stop update used by the existing JavaFX UI.
+     *
+     * @param stopCity the stop city entered in the UI
+     * @param stopMinutes the stop duration in minutes
+     * @return a dummy message for the UI
+     */
+    public String addStop(String stopCity, int stopMinutes) {
+        return "Coordinator received stop: " + stopCity
+                + " (" + stopMinutes + " min stop).";
+    }
+
+    /**
+     * Dummy version of the START TRIP sequence from page 3.
+     *
+     * @param name the trip name
+     */
+    public void startTrip(String name) {
+        // Submission 5 dummy: no real Trip object is created or stored.
+    }
+
+    /**
+     * Dummy version of the ADD ORIGIN CITY sequence from page 4.
+     *
+     * @param cityName the starting city name
+     */
+    public void addOrigin(String cityName) {
+        // Submission 5 dummy: no real city management.
+    }
+
+    /**
+     * Dummy version of the ADD CITY sequence from page 5.
+     *
+     * @param cityName the city name
+     * @param travelTime the travel time for the leg
+     * @param timeZoneChange the time-zone change for the leg
+     */
+    public void addCity(String cityName, int travelTime, int timeZoneChange) {
+        // Submission 5 dummy: no real route management.
+    }
+
+    /**
+     * Dummy version of the REQUEST FORECAST sequence from page 11.
+     *
+     * @param startTime the requested start time
+     * @return the hardcoded Submission 5 forecast plan
+     */
+    public String getForecast(String startTime) {
+        ForecastPlan plan = new ForecastPlan();
+
+        // Submission 5 dummy plan: the times are fixed display values and
+        // the forecast text comes from the hardcoded Environment Canada
+        // connector. No arrival-time or weather calculation is performed.
+        plan.addEntry("Moncton", "10:30 AM",
+                envCanConnector.getForecast("Moncton", startTime));
+        plan.addEntry("Halifax", "1:20 PM",
+                envCanConnector.getForecast("Halifax", startTime));
+
+        return plan.toString();
+    }
+
+    /**
+     * Dummy version of the SAVE TRIP sequence from page 7.
+     */
+    public void saveTrip() {
+        // Submission 5 dummy: no file storage.
+    }
+
+    /**
+     * Dummy version of the LOAD TRIP sequence from page 8.
+     *
+     * @param tripName the trip name
+     * @return a dummy message
+     */
+    public String loadTrip(String tripName) {
+        // Submission 5 dummy: no file loading.
+        return "Trip loading is not implemented yet.";
+    }
+
+    /**
+     * Dummy version of the REVERSE TRIP sequence from page 9.
+     */
+    public void reverseTrip() {
+        // Submission 5 dummy: reversing is not implemented.
+    }
+
+    /**
+     * Dummy version of the SPECIFY % VARIABILITY sequence from page 10.
+     *
+     * @param var the variability percentage
+     */
+    public void setPercVar(float var) {
+        // Submission 5 dummy: variability is not implemented.
     }
 
     /**
@@ -93,19 +197,4 @@ public class Coordinator {
         }
     }
 
-    /**
-     * Dummy stop-duration update used by the stops UI.
-     *
-     * <p>Mirrors the ADD STOP sequence call
-     * {@code addStop(cityName, duration)}. The duration here is the
-     * <em>stop</em> duration in minutes, not the travel duration.</p>
-     *
-     * @param stopCity user-entered stop city
-     * @param stopMinutes stop duration, in minutes
-     * @return a dummy response for the UI to display
-     */
-    public String addStop(String stopCity, int stopMinutes) {
-        return "Coordinator received stop: " + stopCity
-                + " (" + stopMinutes + " min stop).";
-    }
 }
