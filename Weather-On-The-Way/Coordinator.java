@@ -1,8 +1,13 @@
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 /**
  * Minimal Coordinator stub for the current UI step.
  *
- * <p>This class supports the Create Trip wiring and the Add Stop sequence.
- * Trip storage, travel details, weather, and arrival calculations are not
+ * <p>This class supports the Create Trip, Add Destination, Add Stop, and
+ * weather-plan request wiring. Trip storage, real travel details, real
+ * forecasts, time-zone handling, and arrival calculations are not
  * implemented here.</p>
  *
  * <p><strong>Contract note:</strong> {@code FinalClassDiagram.pdf} does not
@@ -38,6 +43,23 @@ public class Coordinator {
     public String addCity(String cityName, double travelTime) {
         return "Coordinator received destination: " + cityName
                 + " (" + travelTime + " h away).";
+    }
+
+    /**
+     * Dummy weather-plan request used by the Generate Weather Plan button.
+     *
+     * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
+     * {@code getForecast(startTime)}. No forecast is generated, no arrival
+     * times are calculated, and no API is contacted.</p>
+     *
+     * @param startTime user-selected departure date and time
+     * @return a dummy response for the UI to display
+     */
+    public String getForecast(LocalDateTime startTime) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(
+                "MMMM d, yyyy 'at' h:mm a", Locale.US);
+        return "Coordinator received weather request for "
+                + startTime.format(formatter) + ".";
     }
 
     /**

@@ -1,8 +1,16 @@
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.Locale;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
@@ -29,7 +37,9 @@ import javafx.scene.text.FontWeight;
  * {@link Coordinator#addCity(String, double)}. The stops area collects a stop
  * city, travel time, and stop time. The stop time is passed to
  * {@link Coordinator#addStop(String, int)}, which mirrors the ADD STOP
- * sequence. No trip data is stored yet.</p>
+ * sequence. The weather-plan area collects a departure date and time and sends
+ * them to {@link Coordinator#getForecast(LocalDateTime)} as a dummy request.
+ * No trip data or forecasts are stored yet.</p>
  */
 public class HomeView extends StackPane {
 
@@ -38,6 +48,9 @@ public class HomeView extends StackPane {
     private static final String COLOR_MUTED = "#627d98";
     private static final String COLOR_ACCENT = "#2563eb";
     private static final String COLOR_FAINT = "#8aa0b4";
+
+    private static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("h:mm a", Locale.US);
 
     private static final String CARD_STYLE =
             "-fx-background-color: rgba(255,255,255,0.94);"
@@ -75,6 +88,10 @@ public class HomeView extends StackPane {
     private final TextField finalDestinationCityField = new TextField();
     private final TextField finalTravelDurationField = new TextField();
     private final Label finalDestinationMessage = new Label();
+
+    private final DatePicker departureDatePicker = new DatePicker();
+    private final TextField departureTimeField = new TextField();
+    private final Label weatherPlanMessage = new Label();
 
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
@@ -196,8 +213,9 @@ public class HomeView extends StackPane {
     private VBox createContent() {
         VBox hero = createHero();
         GridPane workspace = createWorkspace();
+        VBox weatherPlanCard = createWeatherPlanCard();
 
-        VBox content = new VBox(22, hero, workspace);
+        VBox content = new VBox(22, hero, workspace, weatherPlanCard);
         VBox.setVgrow(workspace, Priority.ALWAYS);
         return content;
     }
@@ -463,6 +481,107 @@ public class HomeView extends StackPane {
                 stopList,
                 createCardNote("Travel duration is UI-only - no approved Coordinator method exists for it."));
         return card;
+    }
+
+    private VBox createWeatherPlanCard() {
+        VBox card = createCard();
+        HBox header = createCardHeader(
+                "03",
+                "Weather Plan",
+                "Choose the departure date and time, then generate the weather plan.");
+
+        GridPane inputs = new GridPane();
+        inputs.setHgap(8);
+        inputs.setMinWidth(0);
+
+        ColumnConstraints dateColumn = new ColumnConstraints();
+        dateColumn.setPercentWidth(50);
+        dateColumn.setHgrow(Priority.ALWAYS);
+
+        ColumnConstraints timeColumn = new ColumnConstraints();
+        timeColumn.setPercentWidth(50);
+        timeColumn.setHgrow(Priority.ALWAYS);
+
+        inputs.getColumnConstraints().addAll(dateColumn, timeColumn);
+        inputs.add(createDateField("Departure date", departureDatePicker), 0, 0);
+        inputs.add(createStopField(
+                "Departure time", departureTimeField, "e.g. 9:00 AM"), 1, 0);
+
+        Button generateButton = new Button("Generate Weather Plan");
+        generateButton.setPrefHeight(38);
+        generateButton.setMaxWidth(Double.MAX_VALUE);
+        generateButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 12));
+        generateButton.setStyle(PRIMARY_BUTTON_STYLE);
+        generateButton.setOnAction(event -> handleGenerateWeatherPlan());
+
+        weatherPlanMessage.setWrapText(true);
+        weatherPlanMessage.setFont(Font.font(FONT_FAMILY, 10));
+        weatherPlanMessage.setManaged(false);
+        weatherPlanMessage.setVisible(false);
+
+        VBox form = new VBox(9, inputs, generateButton, weatherPlanMessage);
+
+        card.getChildren().addAll(
+                header,
+                form,
+                createCardNote("Weather generation is a dummy response - no forecast, arrival-time, or time-zone logic yet."));
+        return card;
+    }
+
+    private VBox createDateField(String labelText, DatePicker picker) {
+        Label label = new Label(labelText);
+        label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
+        label.setStyle("-fx-text-fill: " + COLOR_MUTED + ";");
+
+        picker.setPromptText("e.g. 2026-12-15");
+        picker.setPrefHeight(34);
+        picker.setMinWidth(0);
+        picker.setMaxWidth(Double.MAX_VALUE);
+        picker.setStyle(INPUT_STYLE);
+
+        VBox box = new VBox(5, label, picker);
+        box.setMinWidth(0);
+        box.setMaxWidth(Double.MAX_VALUE);
+        return box;
+    }
+
+    /**
+     * Reads the selected departure date and entered time and sends them to the
+     * Coordinator as one start time.
+     */
+    private void handleGenerateWeatherPlan() {
+        LocalDate departureDate = departureDatePicker.getValue();
+        String timeText = departureTimeField.getText() == null
+                ? ""
+                : departureTimeField.getText().trim();
+
+        if (departureDate == null || timeText.isEmpty()) {
+            showWeatherPlanMessage(
+                    "Choose a departure date and enter a time, e.g. 9:00 AM.", true);
+            return;
+        }
+
+        LocalTime departureTime;
+        try {
+            departureTime = LocalTime.parse(
+                    timeText.toUpperCase(Locale.US), TIME_FORMAT);
+        } catch (DateTimeParseException ex) {
+            showWeatherPlanMessage(
+                    "Departure time must look like 9:00 AM.", true);
+            return;
+        }
+
+        LocalDateTime startTime = LocalDateTime.of(departureDate, departureTime);
+        String coordinatorResponse = coordinator.getForecast(startTime);
+        showWeatherPlanMessage(coordinatorResponse, false);
+    }
+
+    private void showWeatherPlanMessage(String text, boolean isError) {
+        weatherPlanMessage.setText(text);
+        weatherPlanMessage.setManaged(true);
+        weatherPlanMessage.setVisible(true);
+        weatherPlanMessage.setStyle(
+                "-fx-text-fill: " + (isError ? "#b42318" : COLOR_ACCENT) + ";");
     }
 
     private VBox createStopField(String labelText, TextField field, String prompt) {
