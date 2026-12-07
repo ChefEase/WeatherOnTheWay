@@ -6,9 +6,10 @@ import java.util.List;
  * Coordinates the JavaFX UI and the model classes.
  *
  * <p>This follows the coordinator lifeline used in Subm4_solution.pdf and
- * keeps the methods required by the existing JavaFX UI. Submission 5: every
- * operation is a dummy. There is no real trip management, calculation,
- * storage, external request, or sequence validation.</p>
+ * keeps the methods required by the existing JavaFX UI. Submission 6:
+ * trip start-up, origin/city/stop operations, and city validation are wired
+ * to the model and connector. Forecast generation and persistence remain
+ * later work.</p>
  */
 public class Coordinator {
 
@@ -29,55 +30,184 @@ public class Coordinator {
     }
 
     /**
-     * Dummy trip initialisation used by the existing JavaFX UI.
+     * Starts a trip from the existing JavaFX UI and records its origin.
+     *
+     * <p>This keeps the current interface working while using the same
+     * {@link #startTrip(String)} and {@link #addOrigin(String)} operations as
+     * the explicit trip flow. A validation or connection problem is returned
+     * as a message instead of escaping into the UI event handler.</p>
      *
      * @param startCity the starting city entered in the UI
      * @param destCity the destination city entered in the UI
-     * @return a dummy message for the UI
+     * @return a message for the UI
      */
     public String initTrip(String startCity, String destCity) {
-        return "Coordinator received trip: " + startCity + " -> " + destCity + ".";
+        try {
+            startTrip(startCity + " to " + destCity);
+            addOrigin(startCity);
+            return "Trip started: " + startCity + " -> " + destCity + ".";
+        } catch (RuntimeException ex) {
+            return "Could not start trip: " + ex.getMessage();
+        }
     }
 
     /**
-     * Dummy stop update used by the existing JavaFX UI.
+     * Adds or updates a stop duration on a city in the current trip.
+     *
+     * <p>This method checks that a trip exists and that the duration is not
+     * negative, then passes the request to {@link Trip#addStop(String, int)}.
+     * The model performs the actual storage.</p>
      *
      * @param stopCity the stop city entered in the UI
      * @param stopMinutes the stop duration in minutes
-     * @return a dummy message for the UI
+     * @return a success or failure message for the UI
      */
     public String addStop(String stopCity, int stopMinutes) {
-        return "Coordinator received stop: " + stopCity
-                + " (" + stopMinutes + " min stop).";
+        if (currentTrip == null) {
+            return "Start a trip first.";
+        }
+        if (stopCity == null || stopCity.trim().isEmpty()) {
+            return "Enter a stop city.";
+        }
+        if (stopMinutes < 0) {
+            return "Stop duration cannot be negative.";
+        }
+        if (!currentTrip.addStop(stopCity.trim(), stopMinutes)) {
+            return "City not found in the trip: " + stopCity + ".";
+        }
+
+        return "Added " + stopMinutes + " min stop in " + stopCity + ".";
     }
 
     /**
-     * Dummy version of the START TRIP sequence from page 3.
+     * Starts a new trip and makes it the current trip.
+     *
+     * <p>This matches the START TRIP sequence from page 3. A fresh
+     * {@link Trip} replaces any previous trip, so cities from an earlier trip
+     * cannot leak into the new one.</p>
      *
      * @param name the trip name
+     * @throws IllegalArgumentException when the name is null or blank
      */
     public void startTrip(String name) {
-        // Submission 5 dummy: no real Trip object is created or stored.
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("A trip name is required.");
+        }
+
+        currentTrip = new Trip(name.trim());
     }
 
     /**
-     * Dummy version of the ADD ORIGIN CITY sequence from page 4.
+     * Adds and validates the starting city of the current trip.
+     *
+     * <p>This matches the ADD ORIGIN CITY sequence from page 4. The connector
+     * performs the website lookup, while this method decides whether the city
+     * may be added to the trip.</p>
      *
      * @param cityName the starting city name
+     * @throws IllegalStateException when no trip has been started
+     * @throws IllegalArgumentException when the city is blank or invalid
      */
     public void addOrigin(String cityName) {
-        // Submission 5 dummy: no real city management.
+        requireCurrentTrip();
+        requireValidCity(cityName);
+
+        if (currentTrip.getCityCount() > 0) {
+            throw new IllegalStateException(
+                    "The current trip already has an origin city.");
+        }
+
+        currentTrip.addOrigin(cityName.trim());
     }
 
     /**
-     * Dummy version of the ADD CITY sequence from page 5.
+     * Adds a city and its route segment using a travel time in minutes.
+     *
+     * <p>This matches the ADD CITY sequence from page 5. The city is
+     * validated before the model stores it.</p>
      *
      * @param cityName the city name
-     * @param travelTime the travel time for the leg
+     * @param travelTime the travel time for the leg, in minutes
      * @param timeZoneChange the time-zone change for the leg
+     * @throws IllegalStateException when no trip or origin exists
+     * @throws IllegalArgumentException when the city or travel time is invalid
      */
     public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        // Submission 5 dummy: no real route management.
+        requireCurrentTrip();
+        requireOrigin();
+
+        if (travelTime <= 0) {
+            throw new IllegalArgumentException(
+                    "Travel time must be greater than 0 minutes.");
+        }
+
+        requireValidCity(cityName);
+        currentTrip.addCity(cityName.trim(), travelTime, timeZoneChange);
+    }
+
+    /**
+     * Adds a city and its route segment using a travel time in hours.
+     *
+     * <p>The hours are converted to whole minutes exactly once, so 1.5 hours
+     * becomes 90 minutes. This overload returns a message for the UI instead
+     * of throwing, because the current interface displays its result.</p>
+     *
+     * @param cityName the city name
+     * @param travelTime the travel time for the leg, in hours
+     * @return a success or failure message for the UI
+     */
+    public String addCity(String cityName, double travelTime) {
+        if (currentTrip == null) {
+            return "Start a trip first.";
+        }
+        if (currentTrip.getCityCount() == 0) {
+            return "Add an origin city first.";
+        }
+        if (cityName == null || cityName.trim().isEmpty()) {
+            return "Enter a city name.";
+        }
+        if (!Double.isFinite(travelTime) || travelTime <= 0) {
+            return "Travel time must be greater than 0.";
+        }
+
+        int minutes = (int) Math.round(travelTime * 60.0);
+        if (minutes <= 0) {
+            return "Travel time is too short.";
+        }
+
+        boolean valid;
+        try {
+            valid = envCanConnector.validateCity(cityName.trim());
+        } catch (RuntimeException ex) {
+            return "Could not validate " + cityName + ": " + ex.getMessage();
+        }
+
+        if (!valid) {
+            return "Invalid city: " + cityName + ".";
+        }
+
+        currentTrip.addCity(cityName.trim(), minutes, 0);
+        return "Added " + cityName + " (" + minutes + " min travel).";
+    }
+
+    /**
+     * Returns a message describing the current trip's state.
+     *
+     * <p>This supports independent checking from the BlueJ object bench
+     * without exposing the {@link Trip} object to the UI.</p>
+     *
+     * @return a short summary, or a message when no trip exists
+     */
+    public String getTripSummary() {
+        if (currentTrip == null) {
+            return "No current trip.";
+        }
+
+        return "Trip \"" + currentTrip.getTripName() + "\": "
+                + currentTrip.getCityCount() + " cities, "
+                + currentTrip.getRouteSegmentCount() + " route segments, "
+                + currentTrip.getTotalTravelTime() + " minutes driving, "
+                + currentTrip.getTotalStopTime() + " minutes stopping.";
     }
 
     /**
@@ -135,21 +265,6 @@ public class Coordinator {
     }
 
     /**
-     * Dummy destination update used by the final-destination UI.
-     *
-     * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed,
-     * because time zones are out of scope for this submission.</p>
-     *
-     * @param cityName user-entered destination city
-     * @param travelTime travel duration to the destination, in hours
-     * @return a dummy response for the UI to display
-     */
-    public String addCity(String cityName, double travelTime) {
-        return "Coordinator received destination: " + cityName
-                + " (" + travelTime + " h away).";
-    }
-
-    /**
      * Dummy weather-plan request used by the Generate Weather Plan button.
      *
      * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
@@ -165,6 +280,44 @@ public class Coordinator {
         entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
         entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
         return entries;
+    }
+
+    /**
+     * Ensures a current trip exists.
+     *
+     * @throws IllegalStateException when no trip has been started
+     */
+    private void requireCurrentTrip() {
+        if (currentTrip == null) {
+            throw new IllegalStateException("Start a trip first.");
+        }
+    }
+
+    /**
+     * Ensures the current trip already has an origin city.
+     *
+     * @throws IllegalStateException when there is no origin city
+     */
+    private void requireOrigin() {
+        if (currentTrip.getCityCount() == 0) {
+            throw new IllegalStateException("Add an origin city first.");
+        }
+    }
+
+    /**
+     * Validates a city through the Environment Canada connector.
+     *
+     * @param cityName the city name to check
+     * @throws IllegalArgumentException when the name is blank or not found
+     */
+    private void requireValidCity(String cityName) {
+        if (cityName == null || cityName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Enter a city name.");
+        }
+        if (!envCanConnector.validateCity(cityName.trim())) {
+            throw new IllegalArgumentException(
+                    "Invalid city: " + cityName + ".");
+        }
     }
 
     /**

@@ -15,9 +15,10 @@ import java.util.Scanner;
  * the required collections, the forecast plan, the trip name, and the
  * previous city.</p>
  *
- * <p>Submission 6: arrival times are calculated by {@link #calculateTimes}.
- * City management, saving/loading, reversing, variability ranges, and real
- * time-zone conversion remain for later work.</p>
+ * <p>Submission 6: arrival times are calculated by {@link #calculateTimes},
+ * and the add methods store the trip's cities, route segments, and stops.
+ * Saving/loading, reversing, variability ranges, and real time-zone conversion
+ * remain for later work.</p>
  */
 public class Trip {
 
@@ -65,33 +66,141 @@ public class Trip {
     }
 
     /**
-     * Dummy version of the ADD ORIGIN CITY operation from page 4.
+     * Adds the starting city to this trip.
+     *
+     * <p>This matches the ADD ORIGIN CITY operation from page 4. The city is
+     * expected to be validated by the caller.</p>
      *
      * @param cityName the starting city name
      */
     public void addOrigin(String cityName) {
-        // Submission 5 dummy: no real city management yet.
+        City origin = new City(cityName);
+        cities.add(origin);
+        prevCity = origin;
     }
 
     /**
-     * Dummy version of the ADD CITY operation from page 5.
+     * Adds a city and the route segment leading to it.
+     *
+     * <p>This matches the ADD CITY operation from page 5. The new segment
+     * belongs to the previous city, as required by the arrival-time
+     * calculation.</p>
      *
      * @param cityName the city name
      * @param travelTime the travel time for the leg
      * @param timeZoneChange the time-zone change for the leg
      */
     public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        // Submission 5 dummy: no real city or segment management yet.
+        City city = new City(cityName);
+        cities.add(city);
+
+        if (prevCity != null) {
+            routeSegments.add(new RouteSegment(prevCity, travelTime,
+                    timeZoneChange));
+        }
+
+        prevCity = city;
     }
 
     /**
-     * Dummy version of the ADD STOP operation from page 6.
+     * Stores a stop duration on an existing city.
+     *
+     * <p>This matches the ADD STOP operation from page 6. The city name is
+     * matched without regard to case or surrounding spaces.</p>
      *
      * @param cityName the city that has the stop
-     * @param duration the stop duration
+     * @param duration the stop duration in minutes
+     * @return true when the city was found and updated, false otherwise
      */
-    public void addStop(String cityName, int duration) {
-        // Submission 5 dummy: no real stop management yet.
+    public boolean addStop(String cityName, int duration) {
+        City city = findCity(cityName);
+
+        if (city == null) {
+            return false;
+        }
+
+        city.setStop(duration);
+        return true;
+    }
+
+    /**
+     * Finds a city in this trip by name.
+     *
+     * @param cityName the name to look for
+     * @return the matching city, or null when it is not in this trip
+     */
+    public City findCity(String cityName) {
+        if (cityName == null) {
+            return null;
+        }
+
+        String wanted = cityName.trim();
+
+        for (City city : cities) {
+            if (city.getName() != null
+                    && city.getName().trim().equalsIgnoreCase(wanted)) {
+                return city;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the trip name.
+     *
+     * @return the trip name
+     */
+    public String getTripName() {
+        return tripName;
+    }
+
+    /**
+     * Returns how many cities are in this trip.
+     *
+     * @return the city count
+     */
+    public int getCityCount() {
+        return cities.size();
+    }
+
+    /**
+     * Returns how many route segments are in this trip.
+     *
+     * @return the route-segment count
+     */
+    public int getRouteSegmentCount() {
+        return routeSegments.size();
+    }
+
+    /**
+     * Returns the total driving time for this trip.
+     *
+     * @return the sum of all route-segment travel times, in minutes
+     */
+    public int getTotalTravelTime() {
+        int total = 0;
+
+        for (RouteSegment segment : routeSegments) {
+            total += segment.getTravelTime();
+        }
+
+        return total;
+    }
+
+    /**
+     * Returns the total stopping time for this trip.
+     *
+     * @return the sum of all city stop durations, in minutes
+     */
+    public int getTotalStopTime() {
+        int total = 0;
+
+        for (City city : cities) {
+            total += city.getStopDuration();
+        }
+
+        return total;
     }
 
     /**
