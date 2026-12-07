@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 19:46:16 AST 2026
+#Sun Dec 06 23:32:38 AST 2026
 comment0.target=ForecastPlan
 comment0.text=\r\n Stores the forecast information that the UI will display.\r\n\r\n <p>This class follows the ForecastPlan lifeline used in\r\n Subm4_solution.pdf pages 13, 14 and 15. The Trip adds one entry for each\r\n city, and then asks this class for a display string.</p>\r\n\r\n <p>Submission 5\: the entries are dummy display strings. No real weather\r\n retrieval, percentage calculation, arrival-time calculation, or\r\n persistence is performed here.</p>\r\n
 comment1.target=ForecastPlan()

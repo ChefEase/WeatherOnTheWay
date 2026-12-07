@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 19:45:47 AST 2026
+#Sun Dec 06 23:32:38 AST 2026
 comment0.target=City
 comment0.text=\r\n A city used in a trip.\r\n\r\n <p>This class follows the City lifeline used in Subm4_solution.pdf pages\r\n 4, 5, 6, 12 and 13. It stores the city name, its validation state, the stop\r\n duration, and the arrival times that the RouteSegment will set later.</p>\r\n\r\n <p>Submission 5\: the methods are intentionally simple/dummy. There is no\r\n real weather lookup, arrival-time calculation, time-zone handling, or\r\n persistence here.</p>\r\n
 comment1.params=cityName
