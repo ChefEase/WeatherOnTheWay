@@ -29,26 +29,90 @@ public class Coordinator {
     }
 
     /**
-     * Dummy trip initialisation used by the existing JavaFX UI.
+     * Initializes a new trip.
+     *
+     * <p>This only creates the trip object. The starting city, intermediate
+     * cities, stops, and destination are added afterwards in entered order, so
+     * initializing the trip does not discard cities the UI has already
+     * collected.</p>
      *
      * @param startCity the starting city entered in the UI
      * @param destCity the destination city entered in the UI
-     * @return a dummy message for the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String initTrip(String startCity, String destCity) {
-        return "Coordinator received trip: " + startCity + " -> " + destCity + ".";
+        if (isBlank(startCity)) {
+            return "Starting city is required.";
+        }
+        if (isBlank(destCity)) {
+            return "Destination city is required.";
+        }
+
+        currentTrip = new Trip(startCity + " to " + destCity);
+        return null;
     }
 
     /**
-     * Dummy stop update used by the existing JavaFX UI.
+     * Adds the starting city to the current trip.
      *
-     * @param stopCity the stop city entered in the UI
+     * @param cityName the starting city name
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addOrigin(String cityName) {
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(cityName)) {
+            return "Starting city is required.";
+        }
+
+        currentTrip.addOrigin(cityName);
+        return null;
+    }
+
+    /**
+     * Adds an intermediate city or the destination to the current trip.
+     *
+     * @param cityName the city name
+     * @param travelTime the travel time for the leg, in minutes
+     * @param timeZoneChange the time-zone change for the leg
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addCity(String cityName, int travelTime, int timeZoneChange) {
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(cityName)) {
+            return "City name is required.";
+        }
+        if (travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
+        }
+
+        currentTrip.addCity(cityName, travelTime, timeZoneChange);
+        return null;
+    }
+
+    /**
+     * Adds a stop duration to the current trip.
+     *
+     * @param stopCity the city that has the stop
      * @param stopMinutes the stop duration in minutes
-     * @return a dummy message for the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String addStop(String stopCity, int stopMinutes) {
-        return "Coordinator received stop: " + stopCity
-                + " (" + stopMinutes + " min stop).";
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(stopCity)) {
+            return "Stop city is required.";
+        }
+        if (stopMinutes < 0) {
+            return "Stop duration cannot be negative.";
+        }
+
+        currentTrip.addStop(stopCity, stopMinutes);
+        return null;
     }
 
     /**
@@ -58,26 +122,6 @@ public class Coordinator {
      */
     public void startTrip(String name) {
         // Submission 5 dummy: no real Trip object is created or stored.
-    }
-
-    /**
-     * Dummy version of the ADD ORIGIN CITY sequence from page 4.
-     *
-     * @param cityName the starting city name
-     */
-    public void addOrigin(String cityName) {
-        // Submission 5 dummy: no real city management.
-    }
-
-    /**
-     * Dummy version of the ADD CITY sequence from page 5.
-     *
-     * @param cityName the city name
-     * @param travelTime the travel time for the leg
-     * @param timeZoneChange the time-zone change for the leg
-     */
-    public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        // Submission 5 dummy: no real route management.
     }
 
     /**
@@ -135,18 +179,30 @@ public class Coordinator {
     }
 
     /**
-     * Dummy destination update used by the final-destination UI.
+     * Convenience destination update used by the final-destination UI.
      *
      * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed,
      * because time zones are out of scope for this submission.</p>
      *
      * @param cityName user-entered destination city
      * @param travelTime travel duration to the destination, in hours
-     * @return a dummy response for the UI to display
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String addCity(String cityName, double travelTime) {
-        return "Coordinator received destination: " + cityName
-                + " (" + travelTime + " h away).";
+        if (!Double.isFinite(travelTime) || travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
+        }
+
+        int travelMinutes = (int) Math.round(travelTime * 60);
+        if (travelMinutes <= 0) {
+            return "Travel duration must be at least 1 minute.";
+        }
+
+        return addCity(cityName, travelMinutes, 0);
+    }
+
+    private boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
     }
 
     /**

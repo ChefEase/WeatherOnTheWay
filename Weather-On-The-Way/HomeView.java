@@ -3,6 +3,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -84,6 +85,7 @@ public class HomeView extends StackPane {
     private final TextField stopCityField = new TextField();
     private final TextField stopTravelHoursField = new TextField();
     private final TextField stopMinutesField = new TextField();
+    private final List<IntermediateCity> intermediateCities = new ArrayList<>();
     private final VBox stopListBox = new VBox(6);
     private final Label stopEmptyLabel = new Label("No stops added.");
     private final Label stopMessage = createMessageLabel();
@@ -415,11 +417,7 @@ public class HomeView extends StackPane {
             return;
         }
 
-        // ADD CITY carries this leg's travel time in minutes; ADD STOP carries
-        // the stop duration. Time zones are out of scope for Submission 5.
-        coordinator.addCity(city, travelMinutes, 0);
-        coordinator.addStop(city, stopMinutes);
-
+        intermediateCities.add(new IntermediateCity(city, travelMinutes, stopMinutes));
         stopListBox.getChildren().remove(stopEmptyLabel);
         stopListBox.getChildren().add(createStopRow(city, travelMinutes, stopMinutes));
 
@@ -466,14 +464,54 @@ public class HomeView extends StackPane {
             return;
         }
 
+        int finalTravelMinutes = (int) Math.round(travelHours * 60);
+        if (finalTravelMinutes <= 0) {
+            showMessage(routeMessage, "Travel time must be at least 1 minute.", true);
+            return;
+        }
+
         LocalDateTime startTime = LocalDateTime.of(departureDate, departureTime);
 
-        coordinator.initTrip(origin, destination);
-        coordinator.addCity(destination, travelHours);
+        // Initialize before adding any cities, then replay the UI's entered
+        // order so a real Coordinator trip object does not lose intermediate
+        // cities that were collected before this submit.
+        String error = coordinator.initTrip(origin, destination);
+        if (showCoordinatorError(error)) {
+            return;
+        }
+
+        error = coordinator.addOrigin(origin);
+        if (showCoordinatorError(error)) {
+            return;
+        }
+
+        for (IntermediateCity intermediate : intermediateCities) {
+            error = coordinator.addCity(intermediate.cityName, intermediate.travelMinutes, 0);
+            if (showCoordinatorError(error)) {
+                return;
+            }
+            error = coordinator.addStop(intermediate.cityName, intermediate.stopMinutes);
+            if (showCoordinatorError(error)) {
+                return;
+            }
+        }
+
+        error = coordinator.addCity(destination, finalTravelMinutes, 0);
+        if (showCoordinatorError(error)) {
+            return;
+        }
 
         List<Coordinator.WeatherEntry> entries = coordinator.getForecast(startTime);
         renderForecast(entries, startTime);
         showMessage(routeMessage, "Forecast ready.", false);
+    }
+
+    private boolean showCoordinatorError(String error) {
+        if (error == null || error.isEmpty()) {
+            return false;
+        }
+        showMessage(routeMessage, error, true);
+        return true;
     }
 
     private void renderForecast(List<Coordinator.WeatherEntry> entries,
@@ -667,6 +705,7 @@ public class HomeView extends StackPane {
         stopTravelHoursField.clear();
         stopMinutesField.clear();
 
+        intermediateCities.clear();
         stopListBox.getChildren().clear();
         stopListBox.getChildren().add(stopEmptyLabel);
 
@@ -677,6 +716,18 @@ public class HomeView extends StackPane {
                 "Enter a route and departure details, then choose Get weather forecast.");
 
         originField.requestFocus();
+    }
+
+    private static final class IntermediateCity {
+        private final String cityName;
+        private final int travelMinutes;
+        private final int stopMinutes;
+
+        private IntermediateCity(String cityName, int travelMinutes, int stopMinutes) {
+            this.cityName = cityName;
+            this.travelMinutes = travelMinutes;
+            this.stopMinutes = stopMinutes;
+        }
     }
 
     private HBox createFooter() {
