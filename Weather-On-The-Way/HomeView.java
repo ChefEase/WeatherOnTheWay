@@ -82,6 +82,7 @@ public class HomeView extends StackPane {
     private final TextField departureTimeField = new TextField();
 
     private final TextField stopCityField = new TextField();
+    private final TextField stopTravelHoursField = new TextField();
     private final TextField stopMinutesField = new TextField();
     private final VBox stopListBox = new VBox(6);
     private final Label stopEmptyLabel = new Label("No stops added.");
@@ -196,21 +197,28 @@ public class HomeView extends StackPane {
 
         VBox heading = new VBox(3, title, subtitle);
 
-        VBox origin = createField("From", originField, "Saint John");
-        VBox destination = createField("To", destinationField, "Halifax");
-        VBox travel = createField("Travel (h)", travelHoursField, "2.5");
-        travel.setMinWidth(96);
-        travel.setPrefWidth(96);
-        travel.setMaxWidth(96);
+        VBox origin = createField("Starting city", originField, "Saint John");
+        VBox destination = createField("Destination", destinationField, "Halifax");
+        VBox travel = createField("Travel from previous city (h)", travelHoursField, "2.5");
+        travel.setMinWidth(150);
+        travel.setPrefWidth(150);
+        travel.setMaxWidth(150);
 
         HBox destinationRow = new HBox(10, destination, travel);
         destination.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(destination, Priority.ALWAYS);
 
-        VBox routeSection = new VBox(8,
+        Label destinationTravelHint = new Label(
+                "Destination travel time is measured from the last intermediate city.");
+        destinationTravelHint.setFont(Font.font(FONT_FAMILY, 10));
+        destinationTravelHint.setStyle("-fx-text-fill: " + FAINT + ";");
+        destinationTravelHint.setWrapText(true);
+
+        VBox routeSection = new VBox(6,
                 createSectionLabel("ROUTE"),
                 origin,
-                destinationRow);
+                destinationRow,
+                destinationTravelHint);
 
         VBox departureDate = createDateField("Departure date", departureDatePicker);
         VBox departureTime = createField("Time", departureTimeField, "9:00 AM");
@@ -218,29 +226,29 @@ public class HomeView extends StackPane {
         HBox.setHgrow(departureDate, Priority.ALWAYS);
         HBox.setHgrow(departureTime, Priority.ALWAYS);
 
-        VBox departureSection = new VBox(8,
+        VBox departureSection = new VBox(6,
                 createSectionLabel("DEPARTURE"),
                 departureRow);
 
-        stopCityField.setPromptText("Stop city");
-        stopMinutesField.setPromptText("Min");
-        styleInlineField(stopCityField);
-        styleInlineField(stopMinutesField);
-        stopMinutesField.setMinWidth(62);
-        stopMinutesField.setPrefWidth(62);
-        stopMinutesField.setMaxWidth(62);
+        VBox stopCity = createField("City name", stopCityField, "Moncton");
+        VBox stopTravel = createField("Travel from previous city (h)", stopTravelHoursField, "1.5");
+        VBox stopDuration = createField("Stop duration (min)", stopMinutesField, "20");
 
-        Button addStopButton = new Button("Add");
+        HBox stopDetails = new HBox(10, stopTravel, stopDuration);
+        HBox.setHgrow(stopTravel, Priority.ALWAYS);
+        HBox.setHgrow(stopDuration, Priority.ALWAYS);
+
+        Button addStopButton = new Button("Add intermediate city");
         addStopButton.setStyle(SECONDARY_BUTTON_STYLE);
         addStopButton.setPrefHeight(38);
+        addStopButton.setMaxWidth(Double.MAX_VALUE);
         addStopButton.setOnAction(event -> handleAddStop());
 
-        HBox stopInput = new HBox(8, stopCityField, stopMinutesField, addStopButton);
-        HBox.setHgrow(stopCityField, Priority.ALWAYS);
-
-        VBox stopsSection = new VBox(8,
-                createSectionLabel("STOPS"),
-                stopInput,
+        VBox stopsSection = new VBox(6,
+                createSectionLabel("INTERMEDIATE CITIES"),
+                stopCity,
+                stopDetails,
+                addStopButton,
                 stopListBox,
                 stopMessage);
 
@@ -254,17 +262,13 @@ public class HomeView extends StackPane {
 
         VBox action = new VBox(7, checkWeatherButton, routeMessage);
 
-        Region grow = new Region();
-        VBox.setVgrow(grow, Priority.ALWAYS);
-
-        VBox panel = new VBox(18,
+        VBox panel = new VBox(12,
                 heading,
                 routeSection,
                 departureSection,
                 stopsSection,
-                grow,
                 action);
-        panel.setPadding(new Insets(26, 26, 24, 26));
+        panel.setPadding(new Insets(18, 26, 18, 26));
         panel.setMinWidth(360);
         panel.setPrefWidth(390);
         panel.setMaxWidth(420);
@@ -310,6 +314,7 @@ public class HomeView extends StackPane {
         Label label = new Label(labelText);
         label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 10));
         label.setStyle("-fx-text-fill: " + FAINT + ";");
+        label.setWrapText(true);
 
         control.setMaxWidth(Double.MAX_VALUE);
         control.setPrefHeight(38);
@@ -341,11 +346,6 @@ public class HomeView extends StackPane {
         return box;
     }
 
-    private void styleInlineField(TextField field) {
-        field.setPrefHeight(38);
-        field.setStyle(FIELD_STYLE);
-    }
-
     private Label createSectionLabel(String text) {
         Label label = new Label(text);
         label.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 9));
@@ -371,32 +371,61 @@ public class HomeView extends StackPane {
 
     private void handleAddStop() {
         String city = readText(stopCityField);
+        String travelText = readText(stopTravelHoursField);
         String minutesText = readText(stopMinutesField);
 
-        if (city.isEmpty() || minutesText.isEmpty()) {
-            showMessage(stopMessage, "Enter a stop city and minutes.", true);
+        if (city.isEmpty() || travelText.isEmpty() || minutesText.isEmpty()) {
+            showMessage(stopMessage,
+                    "Enter a city, travel duration, and stop duration.", true);
             return;
         }
 
-        int minutes;
+        double travelHours;
         try {
-            minutes = Integer.parseInt(minutesText);
+            travelHours = Double.parseDouble(travelText);
         } catch (NumberFormatException ex) {
-            showMessage(stopMessage, "Stop time must be a whole number of minutes.", true);
+            showMessage(stopMessage,
+                    "Travel duration must be a number, e.g. 1.5.", true);
             return;
         }
 
-        if (minutes < 0) {
-            showMessage(stopMessage, "Stop time cannot be negative.", true);
+        if (!Double.isFinite(travelHours) || travelHours <= 0) {
+            showMessage(stopMessage, "Travel duration must be greater than 0.", true);
             return;
         }
 
-        coordinator.addStop(city, minutes);
+        int travelMinutes = (int) Math.round(travelHours * 60);
+        if (travelMinutes <= 0) {
+            showMessage(stopMessage,
+                    "Travel duration must be at least 1 minute.", true);
+            return;
+        }
+
+        int stopMinutes;
+        try {
+            stopMinutes = Integer.parseInt(minutesText);
+        } catch (NumberFormatException ex) {
+            showMessage(stopMessage,
+                    "Stop duration must be a whole number of minutes.", true);
+            return;
+        }
+
+        if (stopMinutes < 0) {
+            showMessage(stopMessage, "Stop duration cannot be negative.", true);
+            return;
+        }
+
+        // ADD CITY carries this leg's travel time in minutes; ADD STOP carries
+        // the stop duration. Time zones are out of scope for Submission 5.
+        coordinator.addCity(city, travelMinutes, 0);
+        coordinator.addStop(city, stopMinutes);
+
         stopListBox.getChildren().remove(stopEmptyLabel);
-        stopListBox.getChildren().add(createStopRow(city, minutes));
+        stopListBox.getChildren().add(createStopRow(city, travelMinutes, stopMinutes));
 
-        showMessage(stopMessage, "Stop added.", false);
+        showMessage(stopMessage, city + " added.", false);
         stopCityField.clear();
+        stopTravelHoursField.clear();
         stopMinutesField.clear();
         stopCityField.requestFocus();
     }
@@ -572,7 +601,7 @@ public class HomeView extends StackPane {
         return row;
     }
 
-    private HBox createStopRow(String city, int minutes) {
+    private HBox createStopRow(String city, int travelMinutes, int stopMinutes) {
         Region dot = new Region();
         dot.setMinSize(7, 7);
         dot.setPrefSize(7, 7);
@@ -583,17 +612,17 @@ public class HomeView extends StackPane {
         cityLabel.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 11));
         cityLabel.setStyle("-fx-text-fill: " + INK + ";");
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Label detail = new Label(travelMinutes + " minutes travel  |  "
+                + stopMinutes + " minutes stop");
+        detail.setFont(Font.font(FONT_FAMILY, 10));
+        detail.setStyle("-fx-text-fill: " + MUTED + ";");
+        detail.setWrapText(true);
 
-        Label duration = new Label(minutes + " min");
-        duration.setFont(Font.font(FONT_FAMILY, 10));
-        duration.setStyle("-fx-background-color: #eef2ff;"
-                + "-fx-text-fill: #4f46e5;"
-                + "-fx-background-radius: 999;"
-                + "-fx-padding: 3 8 3 8;");
+        VBox text = new VBox(2, cityLabel, detail);
+        text.setMinWidth(0);
+        HBox.setHgrow(text, Priority.ALWAYS);
 
-        HBox row = new HBox(8, dot, cityLabel, spacer, duration);
+        HBox row = new HBox(8, dot, text);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setPadding(new Insets(8, 10, 8, 10));
         row.setStyle("-fx-background-color: #f8fafc;"
@@ -635,6 +664,7 @@ public class HomeView extends StackPane {
         departureDatePicker.setValue(null);
         departureTimeField.clear();
         stopCityField.clear();
+        stopTravelHoursField.clear();
         stopMinutesField.clear();
 
         stopListBox.getChildren().clear();
