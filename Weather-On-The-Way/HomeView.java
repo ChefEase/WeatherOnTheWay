@@ -560,6 +560,12 @@ public class HomeView extends StackPane {
     }
 
     private void handleCheckWeather() {
+        // Remove any previous results immediately; they must not remain visible
+        // as if they describe the route currently being checked.
+        showEmptyForecast(
+                "Forecast preview",
+                "Enter a route and departure details, then choose Get weather forecast.");
+
         String origin = readText(originField);
         String destination = readText(destinationField);
         String travelText = readText(travelHoursField);
@@ -632,7 +638,27 @@ public class HomeView extends StackPane {
             return;
         }
 
+        // Clear the previous preview before asking for new entries so a failed
+        // request can never leave old weather rows visible as if current.
+        showEmptyForecast(
+                "Fetching forecast",
+                "Checking the weather for each city on this route.");
+
         List<Coordinator.WeatherEntry> entries = coordinator.getForecast(startTime);
+        String forecastError = coordinator.getLastForecastError();
+        if (forecastError != null && !forecastError.isEmpty()) {
+            showEmptyForecast("Forecast unavailable", forecastError);
+            showMessage(routeMessage, forecastError, true);
+            return;
+        }
+
+        if (entries == null || entries.isEmpty()) {
+            String message = "No forecast is available for this trip.";
+            showEmptyForecast("No forecast available", message);
+            showMessage(routeMessage, message, true);
+            return;
+        }
+
         renderForecast(entries, startTime);
         showMessage(routeMessage, "Forecast ready.", false);
     }

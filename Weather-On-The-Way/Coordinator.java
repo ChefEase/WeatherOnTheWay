@@ -1,8 +1,12 @@
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Coordinates the JavaFX UI and the model classes.
@@ -18,6 +22,11 @@ public class Coordinator {
     private EnvCanConnector envCanConnector;
     private WeatherNetworkConnector weatherNetworkConnector;
     private final Map<String, RouteData> savedTrips = new HashMap<>();
+    private String lastForecastError;
+
+    private static final DateTimeFormatter ARRIVAL_FORMAT =
+            DateTimeFormatter.ofPattern("h:mm a", Locale.US);
+    private static final Pattern PERCENT_PATTERN = Pattern.compile("(\\d+)\\s*%");
 
     /**
      * Creates the coordinator and its structural connector objects.
@@ -239,21 +248,98 @@ public class Coordinator {
     }
 
     /**
-     * Dummy weather-plan request used by the Generate Weather Plan button.
+     * Generates weather-plan rows for the current trip.
      *
-     * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
-     * {@code getForecast(startTime)}. The returned rows are fixed dummy data;
-     * no forecast is generated, no arrival times are calculated, and no API is
-     * contacted.</p>
+     * <p>The arrival time for each city is calculated from the selected
+     * departure date/time, the travel time of each leg, and the stop duration
+     * at the preceding city. The precipitation probability is parsed from the
+     * Environment Canada response.</p>
+     *
+     * <p>If the trip has no cities, or the Environment Canada connection
+     * fails, an empty list is returned and {@link #getLastForecastError()}
+     * describes the failure for the UI.</p>
      *
      * @param startTime user-selected departure date and time
-     * @return dummy weather-plan rows for the UI to display
+     * @return calculated weather-plan rows for the UI to display
      */
     public List<WeatherEntry> getForecast(LocalDateTime startTime) {
-        List<WeatherEntry> entries = new ArrayList<>();
-        entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
-        entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
+        lastForecastError = null;
+
+        if (startTime == null) {
+            lastForecastError = "A departure date and time are required.";
+            return new ArrayList<WeatherEntry>();
+        }
+        if (currentTrip == null) {
+            lastForecastError = "No trip has been initialized.";
+            return new ArrayList<WeatherEntry>();
+        }
+
+        List<City> cities = currentTrip.getCities();
+        List<RouteSegment> segments = currentTrip.getRouteSegments();
+
+        if (cities.isEmpty()) {
+            lastForecastError = "No forecast is available for this trip.";
+            return new ArrayList<WeatherEntry>();
+        }
+
+        List<WeatherEntry> entries = new ArrayList<WeatherEntry>();
+        LocalDateTime arrival = startTime;
+
+        for (int i = 0; i < cities.size(); i++) {
+            City city = cities.get(i);
+
+            if (i > 0) {
+                City previous = cities.get(i - 1);
+                arrival = arrival.plusMinutes(previous.getStopDuration());
+
+                if (i - 1 < segments.size()) {
+                    arrival = arrival.plusMinutes(segments.get(i - 1).getTravelTime());
+                }
+            }
+
+            String forecastText;
+            try {
+                forecastText = envCanConnector.getForecast(
+                        city.getName(), arrival.format(ARRIVAL_FORMAT));
+            } catch (RuntimeException ex) {
+                lastForecastError =
+                        "The Environment Canada connection failed. Please try again.";
+                return new ArrayList<WeatherEntry>();
+            }
+
+            int rainChance = parsePercent(forecastText);
+            if (rainChance < 0) {
+                lastForecastError = "The Environment Canada connection returned no usable forecast.";
+                return new ArrayList<WeatherEntry>();
+            }
+
+            entries.add(new WeatherEntry(
+                    city.getName(),
+                    arrival.format(ARRIVAL_FORMAT),
+                    rainChance));
+        }
+
         return entries;
+    }
+
+    /**
+     * Returns the error from the most recent forecast request.
+     *
+     * @return the error message, or {@code null} when the request succeeded
+     */
+    public String getLastForecastError() {
+        return lastForecastError;
+    }
+
+    private int parsePercent(String forecastText) {
+        if (forecastText == null) {
+            return -1;
+        }
+        Matcher matcher = PERCENT_PATTERN.matcher(forecastText);
+        if (!matcher.find()) {
+            return -1;
+        }
+        return Integer.parseInt(matcher.group(1));
     }
 
     /**

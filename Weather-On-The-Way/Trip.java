@@ -20,6 +20,8 @@ public class Trip {
     private ForecastPlan forecastPlan;
     private String tripName;
     private City prevCity;
+    private City startCity;
+    private City destCity;
 
     /**
      * Creates a new trip with empty collections.
@@ -34,36 +36,82 @@ public class Trip {
         this.routeSegments = new ArrayList<RouteSegment>();
         this.forecastPlan = new ForecastPlan();
         this.prevCity = null;
+        this.startCity = null;
+        this.destCity = null;
     }
 
     /**
-     * Dummy version of the ADD ORIGIN CITY operation from page 4.
+     * Adds the starting city to this trip.
      *
      * @param cityName the starting city name
      */
     public void addOrigin(String cityName) {
-        // Submission 5 dummy: no real city management yet.
+        startCity = new City(cityName);
+        cities.add(startCity);
+        prevCity = startCity;
     }
 
     /**
-     * Dummy version of the ADD CITY operation from page 5.
+     * Adds an intermediate city or the destination, together with the travel
+     * time from the previous city.
      *
      * @param cityName the city name
-     * @param travelTime the travel time for the leg
+     * @param travelTime the travel time for the leg, in minutes
      * @param timeZoneChange the time-zone change for the leg
      */
     public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        // Submission 5 dummy: no real city or segment management yet.
+        City city = new City(cityName);
+        cities.add(city);
+
+        if (prevCity != null) {
+            routeSegments.add(new RouteSegment(city, travelTime, timeZoneChange));
+        }
+
+        destCity = city;
+        prevCity = city;
     }
 
     /**
-     * Dummy version of the ADD STOP operation from page 6.
+     * Stores a stop duration on a city already in this trip.
      *
      * @param cityName the city that has the stop
-     * @param duration the stop duration
+     * @param duration the stop duration in minutes
      */
     public void addStop(String cityName, int duration) {
-        // Submission 5 dummy: no real stop management yet.
+        City city = findCity(cityName);
+        if (city != null) {
+            city.setStop(duration);
+        }
+    }
+
+    /**
+     * Returns the cities in the order they were entered.
+     *
+     * @return a copy of the ordered city list
+     */
+    public ArrayList<City> getCities() {
+        return new ArrayList<City>(cities);
+    }
+
+    /**
+     * Returns the route segments in the order they were entered.
+     *
+     * @return a copy of the ordered segment list
+     */
+    public ArrayList<RouteSegment> getRouteSegments() {
+        return new ArrayList<RouteSegment>(routeSegments);
+    }
+
+    private City findCity(String cityName) {
+        if (cityName == null) {
+            return null;
+        }
+        for (City city : cities) {
+            if (cityName.equalsIgnoreCase(city.getName())) {
+                return city;
+            }
+        }
+        return null;
     }
 
     /**
