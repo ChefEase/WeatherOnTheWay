@@ -1,6 +1,8 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Coordinates the JavaFX UI and the model classes.
@@ -15,6 +17,7 @@ public class Coordinator {
     private Trip currentTrip;
     private EnvCanConnector envCanConnector;
     private WeatherNetworkConnector weatherNetworkConnector;
+    private final Map<String, RouteData> savedTrips = new HashMap<>();
 
     /**
      * Creates the coordinator and its structural connector objects.
@@ -145,21 +148,51 @@ public class Coordinator {
     }
 
     /**
-     * Dummy version of the SAVE TRIP sequence from page 7.
+     * Saves the supplied route so it can be restored later in this session.
+     *
+     * <p>This mirrors the SAVE TRIP sequence from page 7. File reading and
+     * writing are intentionally out of scope for Submission 5, so the route is
+     * kept in memory only. Saving a route does not require a forecast.</p>
+     *
+     * @param fileName the name entered by the user
+     * @param route the current route information collected by the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
-    public void saveTrip() {
-        // Submission 5 dummy: no file storage.
+    public String saveTrip(String fileName, RouteData route) {
+        if (isBlank(fileName)) {
+            return "Trip filename is required.";
+        }
+        if (route == null) {
+            return "Trip information is required.";
+        }
+        if (isBlank(route.getOrigin())) {
+            return "Starting city is required before saving.";
+        }
+        if (isBlank(route.getDestination())) {
+            return "Destination is required before saving.";
+        }
+        if (route.getFinalTravelMinutes() <= 0) {
+            return "Travel duration must be greater than 0 before saving.";
+        }
+
+        savedTrips.put(fileName.trim(), route);
+        return null;
     }
 
     /**
-     * Dummy version of the LOAD TRIP sequence from page 8.
+     * Loads a route previously saved in this session.
      *
-     * @param tripName the trip name
-     * @return a dummy message
+     * <p>This mirrors the LOAD TRIP sequence from page 8. No file is read; the
+     * route comes from the in-memory save store.</p>
+     *
+     * @param fileName the name entered by the user
+     * @return the saved route, or {@code null} if no route has that name
      */
-    public String loadTrip(String tripName) {
-        // Submission 5 dummy: no file loading.
-        return "Trip loading is not implemented yet.";
+    public RouteData loadTrip(String fileName) {
+        if (isBlank(fileName)) {
+            return null;
+        }
+        return savedTrips.get(fileName.trim());
     }
 
     /**
@@ -221,6 +254,76 @@ public class Coordinator {
         entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
         entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
         return entries;
+    }
+
+    /**
+     * One intermediate city captured for saving/loading.
+     *
+     * <p>Keeps the city name, the travel time to that city, and the stop
+     * duration at that city.</p>
+     */
+    public static final class RouteStop {
+        private final String cityName;
+        private final int travelMinutes;
+        private final int stopMinutes;
+
+        public RouteStop(String cityName, int travelMinutes, int stopMinutes) {
+            this.cityName = cityName;
+            this.travelMinutes = travelMinutes;
+            this.stopMinutes = stopMinutes;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public int getTravelMinutes() {
+            return travelMinutes;
+        }
+
+        public int getStopMinutes() {
+            return stopMinutes;
+        }
+    }
+
+    /**
+     * Route information passed between the UI and the Coordinator for
+     * saving and loading.
+     *
+     * <p>The ordered stop list preserves intermediate cities in entered order,
+     * along with each city's travel and stop durations.</p>
+     */
+    public static final class RouteData {
+        private final String origin;
+        private final String destination;
+        private final int finalTravelMinutes;
+        private final List<RouteStop> stops;
+
+        public RouteData(String origin, String destination, int finalTravelMinutes,
+                List<RouteStop> stops) {
+            this.origin = origin;
+            this.destination = destination;
+            this.finalTravelMinutes = finalTravelMinutes;
+            this.stops = stops == null
+                    ? new ArrayList<RouteStop>()
+                    : new ArrayList<RouteStop>(stops);
+        }
+
+        public String getOrigin() {
+            return origin;
+        }
+
+        public String getDestination() {
+            return destination;
+        }
+
+        public int getFinalTravelMinutes() {
+            return finalTravelMinutes;
+        }
+
+        public List<RouteStop> getStops() {
+            return new ArrayList<RouteStop>(stops);
+        }
     }
 
     /**

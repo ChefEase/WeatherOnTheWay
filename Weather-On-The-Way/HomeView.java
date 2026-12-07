@@ -94,6 +94,9 @@ public class HomeView extends StackPane {
     private final VBox resultsBox = new VBox(10);
     private final Label routeMessage = createMessageLabel();
 
+    private final TextField tripFileNameField = new TextField();
+    private final Label savedTripMessage = createMessageLabel();
+
     public HomeView() {
         setStyle("-fx-background-color: linear-gradient(to bottom right, "
                 + "#f8fbff 0%, #eef5fc 58%, #e8f1fb 100%);");
@@ -254,6 +257,31 @@ public class HomeView extends StackPane {
                 stopListBox,
                 stopMessage);
 
+        VBox tripFileName = createField("Trip filename", tripFileNameField,
+                "halifax_trip.txt");
+
+        Button saveTripButton = new Button("Save trip");
+        saveTripButton.setStyle(SECONDARY_BUTTON_STYLE);
+        saveTripButton.setPrefHeight(38);
+        saveTripButton.setMaxWidth(Double.MAX_VALUE);
+        saveTripButton.setOnAction(event -> handleSaveTrip());
+
+        Button loadTripButton = new Button("Load trip");
+        loadTripButton.setStyle(SECONDARY_BUTTON_STYLE);
+        loadTripButton.setPrefHeight(38);
+        loadTripButton.setMaxWidth(Double.MAX_VALUE);
+        loadTripButton.setOnAction(event -> handleLoadTrip());
+
+        HBox saveLoadRow = new HBox(10, saveTripButton, loadTripButton);
+        HBox.setHgrow(saveTripButton, Priority.ALWAYS);
+        HBox.setHgrow(loadTripButton, Priority.ALWAYS);
+
+        VBox savedTripsSection = new VBox(6,
+                createSectionLabel("SAVED TRIPS"),
+                tripFileName,
+                saveLoadRow,
+                savedTripMessage);
+
         Button checkWeatherButton = new Button("Get weather forecast");
         checkWeatherButton.setDefaultButton(true);
         checkWeatherButton.setMaxWidth(Double.MAX_VALUE);
@@ -269,6 +297,7 @@ public class HomeView extends StackPane {
                 routeSection,
                 departureSection,
                 stopsSection,
+                savedTripsSection,
                 action);
         panel.setPadding(new Insets(18, 26, 18, 26));
         panel.setMinWidth(360);
@@ -426,6 +455,108 @@ public class HomeView extends StackPane {
         stopTravelHoursField.clear();
         stopMinutesField.clear();
         stopCityField.requestFocus();
+    }
+
+    private void handleSaveTrip() {
+        String fileName = readText(tripFileNameField);
+        if (fileName.isEmpty()) {
+            showMessage(savedTripMessage, "Trip filename is required.", true);
+            return;
+        }
+
+        String origin = readText(originField);
+        String destination = readText(destinationField);
+        String travelText = readText(travelHoursField);
+
+        if (origin.isEmpty() || destination.isEmpty() || travelText.isEmpty()) {
+            showMessage(savedTripMessage,
+                    "Fill in the starting city, destination, and travel time before saving.",
+                    true);
+            return;
+        }
+
+        int finalTravelMinutes;
+        try {
+            double travelHours = Double.parseDouble(travelText);
+            if (!Double.isFinite(travelHours) || travelHours <= 0) {
+                showMessage(savedTripMessage,
+                        "Travel time must be greater than 0.", true);
+                return;
+            }
+            finalTravelMinutes = (int) Math.round(travelHours * 60);
+        } catch (NumberFormatException ex) {
+            showMessage(savedTripMessage,
+                    "Travel time must be a number, e.g. 2.5.", true);
+            return;
+        }
+
+        if (finalTravelMinutes <= 0) {
+            showMessage(savedTripMessage,
+                    "Travel time must be at least 1 minute.", true);
+            return;
+        }
+
+        List<Coordinator.RouteStop> stops = new ArrayList<>();
+        for (IntermediateCity intermediate : intermediateCities) {
+            stops.add(new Coordinator.RouteStop(
+                    intermediate.cityName,
+                    intermediate.travelMinutes,
+                    intermediate.stopMinutes));
+        }
+
+        Coordinator.RouteData route = new Coordinator.RouteData(
+                origin, destination, finalTravelMinutes, stops);
+
+        String error = coordinator.saveTrip(fileName, route);
+        if (error != null && !error.isEmpty()) {
+            showMessage(savedTripMessage, error, true);
+            return;
+        }
+
+        showMessage(savedTripMessage, "Trip saved as " + fileName + ".", false);
+    }
+
+    private void handleLoadTrip() {
+        String fileName = readText(tripFileNameField);
+        if (fileName.isEmpty()) {
+            showMessage(savedTripMessage, "Trip filename is required.", true);
+            return;
+        }
+
+        Coordinator.RouteData route = coordinator.loadTrip(fileName);
+        if (route == null) {
+            showMessage(savedTripMessage,
+                    "No saved trip named " + fileName + ".", true);
+            return;
+        }
+
+        originField.setText(route.getOrigin());
+        destinationField.setText(route.getDestination());
+        travelHoursField.setText(formatTravelHours(route.getFinalTravelMinutes()));
+
+        intermediateCities.clear();
+        stopListBox.getChildren().clear();
+
+        for (Coordinator.RouteStop stop : route.getStops()) {
+            intermediateCities.add(new IntermediateCity(
+                    stop.getCityName(), stop.getTravelMinutes(), stop.getStopMinutes()));
+            stopListBox.getChildren().add(createStopRow(
+                    stop.getCityName(), stop.getTravelMinutes(), stop.getStopMinutes()));
+        }
+
+        if (intermediateCities.isEmpty()) {
+            stopListBox.getChildren().add(stopEmptyLabel);
+        }
+
+        showMessage(savedTripMessage, "Trip loaded from " + fileName + ".", false);
+    }
+
+    private String formatTravelHours(int minutes) {
+        double hours = minutes / 60.0;
+        if (hours == Math.floor(hours)) {
+            return String.valueOf((int) hours);
+        }
+        return String.valueOf(Math.round(hours * 100.0) / 100.0);
     }
 
     private void handleCheckWeather() {
@@ -704,6 +835,7 @@ public class HomeView extends StackPane {
         stopCityField.clear();
         stopTravelHoursField.clear();
         stopMinutesField.clear();
+        tripFileNameField.clear();
 
         intermediateCities.clear();
         stopListBox.getChildren().clear();
@@ -711,6 +843,7 @@ public class HomeView extends StackPane {
 
         hideMessage(routeMessage);
         hideMessage(stopMessage);
+        hideMessage(savedTripMessage);
         showEmptyForecast(
                 "Your forecast will appear here",
                 "Enter a route and departure details, then choose Get weather forecast.");
