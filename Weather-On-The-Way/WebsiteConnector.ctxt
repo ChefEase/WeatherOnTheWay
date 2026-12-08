@@ -1,11 +1,10 @@
 #BlueJ class context
-#Mon Nov 30 20:03:16 AST 2026
 comment0.target=WebsiteConnector
-comment0.text=\r\n Common parent for the weather website connectors.\r\n\r\n <p>This preserves the inheritance relationship shown on page 15 of\r\n Subm4_solution.pdf. The concrete connectors provide the actual method\r\n bodies.</p>\r\n\r\n <p>Submission 5\: no real website connection, scraping, or API key is used.</p>\r\n
+comment0.text=\r\n\ Common\ parent\ for\ the\ weather\ website\ connectors.\r\n\r\n\ <p>This\ preserves\ the\ inheritance\ relationship\ shown\ on\ page\ 15\ of\r\n\ Subm4_solution.pdf.\ The\ concrete\ connectors\ provide\ the\ actual\ method\r\n\ bodies.</p>\r\n\r\n\ <p>Submission\ 5\:\ no\ real\ website\ connection,\ scraping,\ or\ API\ key\ is\ used.</p>\r\n
 comment1.params=cityName
-comment1.target=boolean validateCity(java.lang.String)
-comment1.text=\r\n Checks whether a city name is valid.\r\n\r\n @param cityName the city name to validate\r\n @return true when the connector accepts the city\r\n
-comment2.params=cityName time
-comment2.target=java.lang.String getForecast(java.lang.String, java.lang.String)
-comment2.text=\r\n Returns forecast information for a city and time.\r\n\r\n @param cityName the city name\r\n @param time the time to check\r\n @return the forecast information to display\r\n
+comment1.target=boolean\ validateCity(java.lang.String)
+comment1.text=\r\n\ Checks\ whether\ a\ city\ name\ is\ valid.\r\n\r\n\ @param\ cityName\ the\ city\ name\ to\ validate\r\n\ @return\ true\ when\ the\ connector\ accepts\ the\ city\r\n
+comment2.params=cityName\ time
+comment2.target=java.lang.String\ getForecast(java.lang.String,\ java.lang.String)
+comment2.text=\r\n\ Returns\ forecast\ information\ for\ a\ city\ and\ time.\r\n\r\n\ @param\ cityName\ the\ city\ name\r\n\ @param\ time\ the\ time\ to\ check\r\n\ @return\ the\ forecast\ information\ to\ display\r\n
 numComments=3
