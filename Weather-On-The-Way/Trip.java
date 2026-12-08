@@ -80,10 +80,8 @@ public class Trip {
 
         City city = new City(cityName);
 
-        if (!city.isValid()) {
-            return;
-        }
-
+        // The segment departs from the previously added city and arrives at
+        // the new city, preserving the departure-city reference.
         routeSegments.add(
                 new RouteSegment(prevCity, city, travelTime, timeZoneChange));
         cities.add(city);
