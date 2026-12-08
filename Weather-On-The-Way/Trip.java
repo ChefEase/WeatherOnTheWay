@@ -231,8 +231,13 @@ public class Trip {
     /**
      * Loads a saved trip from the supplied scanner.
      *
-     * <p>The scanner is left open for the caller to close. If the data is
-     * incomplete, the current trip is left unchanged.</p>
+     * <p>The file uses the simple format written by {@link #saveTrip()}:
+     * trip name, city count, and then three lines per city (name, incoming
+     * travel duration in minutes, and stop duration in minutes). The current
+     * trip is only replaced after the whole file has been read and validated,
+     * so a failed load leaves any existing trip unchanged.</p>
+     *
+     * <p>The scanner is left open for the caller to close.</p>
      *
      * @param scanner the scanner that reads the saved trip
      * @return a short message describing the result
@@ -242,15 +247,11 @@ public class Trip {
             return "No trip information to load.";
         }
 
-        List<String> lines = new ArrayList<String>();
+        ArrayList<String> lines = new ArrayList<String>();
 
         while (scanner.hasNextLine()) {
-            lines.add(scanner.nextLine());
-        }
+            String line = scanner.nextLine();
 
-        String firstLine = null;
-
-        for (String line : lines) {
             if (line == null) {
                 continue;
             }
@@ -258,131 +259,24 @@ public class Trip {
             String trimmed = line.trim();
 
             if (!trimmed.isEmpty() && !trimmed.startsWith("#")) {
-                firstLine = line;
-                break;
+                lines.add(trimmed);
             }
         }
 
-        if (firstLine == null) {
+        if (lines.size() < 2) {
             return "No trip information to load.";
         }
 
-        if (firstLine.indexOf('\t') >= 0) {
-            return loadLegacy(lines);
-        }
-
-        return loadSimple(lines);
-    }
-
-    /**
-     * Loads the older tab-separated trip format.
-     *
-     * @param lines the saved lines
-     * @return a short message describing the result
-     */
-    private String loadLegacy(List<String> lines) {
-        ArrayList<City> loadedCities = new ArrayList<City>();
-        ArrayList<RouteSegment> loadedSegments = new ArrayList<RouteSegment>();
-        String loadedName = tripName;
-        boolean foundData = false;
-
-        for (String line : lines) {
-            if (line == null || line.trim().isEmpty()
-                    || line.trim().startsWith("#")) {
-                continue;
-            }
-
-            String[] parts = line.split("\t", -1);
-            String recordType = parts[0].trim().toUpperCase();
-
-            if ("WEATHER_ON_THE_WAY".equals(recordType)) {
-                foundData = true;
-            } else if ("NAME".equals(recordType) && parts.length >= 2) {
-                loadedName = unescape(parts[1]);
-                foundData = true;
-            } else if ("CITY".equals(recordType) && parts.length >= 2) {
-                City city = new City(unescape(parts[1]));
-
-                if (city.isValid()) {
-                    if (parts.length >= 3) {
-                        try {
-                            city.setStop(Integer.parseInt(parts[2].trim()));
-                        } catch (NumberFormatException ex) {
-                            city.setStop(0);
-                        }
-                    }
-                    if (parts.length >= 4) {
-                        city.setArrivalTime(unescape(parts[3]));
-                    }
-                    if (parts.length >= 5) {
-                        city.setMaxArrivalTime(unescape(parts[4]));
-                    }
-                    loadedCities.add(city);
-                }
-                foundData = true;
-            } else if ("SEGMENT".equals(recordType) && parts.length >= 4) {
-                City destination = findCity(loadedCities,
-                        unescape(parts[1]));
-
-                if (destination != null) {
-                    try {
-                        int travelTime = Integer.parseInt(parts[2].trim());
-                        int timeZoneChange = Integer.parseInt(parts[3].trim());
-                        int destinationIndex = loadedCities.indexOf(destination);
-                        City departure = destinationIndex > 0
-                                ? loadedCities.get(destinationIndex - 1)
-                                : null;
-                        loadedSegments.add(new RouteSegment(departure,
-                                destination, travelTime, timeZoneChange));
-                    } catch (NumberFormatException ex) {
-                        // Ignore a malformed segment and keep the valid data.
-                    }
-                }
-                foundData = true;
-            }
-        }
-
-        if (!foundData) {
-            return "No trip information to load.";
-        }
-
-        return applyLoaded(loadedCities, loadedSegments, loadedName);
-    }
-
-    /**
-     * Loads the simple line-based trip format.
-     *
-     * <p>The format is the trip name, the number of cities, then the city
-     * name, incoming travel time, and stop duration for each city.</p>
-     *
-     * @param lines the saved lines
-     * @return a short message describing the result
-     */
-    private String loadSimple(List<String> lines) {
-        ArrayList<String> values = new ArrayList<String>();
-
-        for (String line : lines) {
-            if (line == null || line.trim().isEmpty()
-                    || line.trim().startsWith("#")) {
-                continue;
-            }
-            values.add(line);
-        }
-
-        if (values.size() < 2) {
-            return "No trip information to load.";
-        }
-
-        String loadedName = values.get(0).trim();
+        String loadedName = lines.get(0);
         int cityCount;
 
         try {
-            cityCount = Integer.parseInt(values.get(1).trim());
+            cityCount = Integer.parseInt(lines.get(1));
         } catch (NumberFormatException ex) {
             return "No trip information to load.";
         }
 
-        if (cityCount <= 0 || values.size() < 2 + cityCount * 3) {
+        if (cityCount <= 0 || lines.size() < 2 + cityCount * 3) {
             return "No trip information to load.";
         }
 
@@ -391,7 +285,7 @@ public class Trip {
         int index = 2;
 
         for (int i = 0; i < cityCount; i++) {
-            String cityName = values.get(index++).trim();
+            String cityName = lines.get(index++);
             City city = new City(cityName);
 
             if (!city.isValid()) {
@@ -402,8 +296,8 @@ public class Trip {
             int stopDuration;
 
             try {
-                travelTime = Integer.parseInt(values.get(index++).trim());
-                stopDuration = Integer.parseInt(values.get(index++).trim());
+                travelTime = Integer.parseInt(lines.get(index++));
+                stopDuration = Integer.parseInt(lines.get(index++));
             } catch (NumberFormatException ex) {
                 return "No trip information to load.";
             }
@@ -414,8 +308,8 @@ public class Trip {
 
             city.setStop(stopDuration);
 
-            if (!loadedCities.isEmpty()) {
-                City departure = loadedCities.get(loadedCities.size() - 1);
+            if (i > 0) {
+                City departure = loadedCities.get(i - 1);
                 loadedSegments.add(new RouteSegment(departure, city,
                         travelTime, 0));
             }
@@ -423,33 +317,13 @@ public class Trip {
             loadedCities.add(city);
         }
 
-        return applyLoaded(loadedCities, loadedSegments, loadedName);
-    }
-
-    /**
-     * Replaces the current trip with the loaded data.
-     *
-     * <p>The current trip is only replaced when the loaded data is complete:
-     * at least one city and exactly one incoming segment for every city after
-     * the origin. A failed load leaves the existing trip unchanged.</p>
-     *
-     * @param loadedCities the loaded cities
-     * @param loadedSegments the loaded route segments
-     * @param loadedName the loaded trip name
-     * @return a short message describing the result
-     */
-    private String applyLoaded(List<City> loadedCities,
-            List<RouteSegment> loadedSegments, String loadedName) {
-        if (loadedCities.isEmpty()
-                || loadedSegments.size() != loadedCities.size() - 1) {
-            return "No trip information to load.";
-        }
-
-        cities = new ArrayList<City>(loadedCities);
-        routeSegments = new ArrayList<RouteSegment>(loadedSegments);
+        // Everything was read and validated, so it is safe to replace the
+        // current trip now.
+        cities = loadedCities;
+        routeSegments = loadedSegments;
         tripName = loadedName;
         forecastPlan = new ForecastPlan();
-        prevCity = cities.get(cities.size() - 1);
+        prevCity = loadedCities.get(loadedCities.size() - 1);
 
         return "Loaded trip '" + tripName + "' with "
                 + cities.size() + " cities.";
@@ -677,52 +551,5 @@ public class Trip {
 
         name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
         return Paths.get(name + TRIP_FILE_EXTENSION);
-    }
-
-    private static String unescape(String value) {
-        if (value == null) {
-            return "";
-        }
-
-        StringBuilder result = new StringBuilder();
-        boolean escaped = false;
-
-        for (int i = 0; i < value.length(); i++) {
-            char character = value.charAt(i);
-
-            if (!escaped && character == '\\') {
-                escaped = true;
-                continue;
-            }
-
-            if (escaped) {
-                switch (character) {
-                    case 't':
-                        result.append('\t');
-                        break;
-                    case 'r':
-                        result.append('\r');
-                        break;
-                    case 'n':
-                        result.append('\n');
-                        break;
-                    case '\\':
-                        result.append('\\');
-                        break;
-                    default:
-                        result.append(character);
-                        break;
-                }
-                escaped = false;
-            } else {
-                result.append(character);
-            }
-        }
-
-        if (escaped) {
-            result.append('\\');
-        }
-
-        return result.toString();
     }
 }
