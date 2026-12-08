@@ -41,18 +41,14 @@ public class Trip {
     /**
      * Adds the starting city of the trip.
      *
-     * <p>The city is only added when its name is valid. Adding an origin
-     * resets the previous-city marker so the next city starts the first
-     * route segment.</p>
+     * <p>The origin is the first city in the trip, so it has no incoming
+     * route segment. External city validation is handled by the weather
+     * connector and Coordinator, not by this method.</p>
      *
      * @param cityName the starting city name
      */
     public void addOrigin(String cityName) {
         City city = new City(cityName);
-
-        if (!city.isValid()) {
-            return;
-        }
 
         // The origin is the first city, so it has no incoming travel segment.
         cities.add(city);
