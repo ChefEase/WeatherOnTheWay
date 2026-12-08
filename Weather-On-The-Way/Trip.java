@@ -429,6 +429,10 @@ public class Trip {
     /**
      * Replaces the current trip with the loaded data.
      *
+     * <p>The current trip is only replaced when the loaded data is complete:
+     * at least one city and exactly one incoming segment for every city after
+     * the origin. A failed load leaves the existing trip unchanged.</p>
+     *
      * @param loadedCities the loaded cities
      * @param loadedSegments the loaded route segments
      * @param loadedName the loaded trip name
@@ -436,7 +440,8 @@ public class Trip {
      */
     private String applyLoaded(List<City> loadedCities,
             List<RouteSegment> loadedSegments, String loadedName) {
-        if (loadedCities.isEmpty()) {
+        if (loadedCities.isEmpty()
+                || loadedSegments.size() != loadedCities.size() - 1) {
             return "No trip information to load.";
         }
 
