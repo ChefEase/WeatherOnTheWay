@@ -115,21 +115,26 @@ public class Trip {
      *
      * <p>A stop is only stored when the city exists and the duration is not
      * negative. Unknown cities and negative durations are rejected without
-     * changing the trip.</p>
+     * changing the trip. Existing stops can be updated by calling this method
+     * again with the same city name.</p>
      *
      * @param cityName the city that has the stop
      * @param duration the stop duration in minutes
      */
     public void addStop(String cityName, int duration) {
         if (duration < 0) {
+            // Negative stop durations are rejected.
             return;
         }
 
         City city = findCity(cityName);
 
-        if (city != null) {
-            city.setStop(duration);
+        if (city == null) {
+            // Unknown cities are rejected.
+            return;
         }
+
+        city.setStop(duration);
     }
 
     /**
