@@ -19,6 +19,8 @@ import java.util.Scanner;
  */
 public class Trip {
 
+    private static final String TRIP_FILE_EXTENSION = ".txt";
+
     private ArrayList<City> cities;
     private ArrayList<RouteSegment> routeSegments;
     private ForecastPlan forecastPlan;
@@ -187,7 +189,7 @@ public class Trip {
             }
         } catch (IOException ex) {
             throw new IllegalStateException(
-                    "Could not save trip '" + tripName + "'.", ex);
+                    "Could not save trip to '" + path + "'.", ex);
         }
     }
 
@@ -655,7 +657,8 @@ public class Trip {
             Path name = path.getFileName();
 
             if (name != null && !name.toString().contains(".")) {
-                path = path.resolveSibling(name.toString() + ".txt");
+                path = path.resolveSibling(
+                        name.toString() + TRIP_FILE_EXTENSION);
             }
 
             return path;
@@ -668,7 +671,7 @@ public class Trip {
         }
 
         name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
-        return Paths.get(name + ".txt");
+        return Paths.get(name + TRIP_FILE_EXTENSION);
     }
 
     private static String unescape(String value) {
