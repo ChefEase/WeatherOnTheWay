@@ -1,14 +1,18 @@
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Scanner;
 
 /**
  * Coordinates the JavaFX UI and the model classes.
  *
  * <p>This follows the coordinator lifeline used in Subm4_solution.pdf and
  * keeps the methods required by the existing JavaFX UI. Submission 6:
- * trip start-up, origin/city/stop operations, and city validation are wired
- * to the model and connector. Forecast generation and persistence remain
+ * trip start-up, origin/city/stop operations, city validation, and text-file
+ * save/load are wired to the model and connector. Forecast generation remains
  * later work.</p>
  */
 public class Coordinator {
@@ -231,21 +235,61 @@ public class Coordinator {
     }
 
     /**
-     * Dummy version of the SAVE TRIP sequence from page 7.
+     * Saves the current trip using the agreed trip-name file contract.
+     *
+     * <p>This matches the SAVE TRIP sequence from page 7. The model writes the
+     * text file; the coordinator checks that a trip exists and reports the
+     * outcome to the UI.</p>
+     *
+     * @return a success or failure message for the UI
      */
-    public void saveTrip() {
-        // Submission 5 dummy: no file storage.
+    public String saveTrip() {
+        if (currentTrip == null) {
+            return "Start a trip first.";
+        }
+
+        try {
+            currentTrip.saveTrip();
+            return "Saved trip \"" + currentTrip.getTripName() + "\" to "
+                    + Trip.fileNameFor(currentTrip.getTripName()) + ".";
+        } catch (RuntimeException ex) {
+            return "Could not save trip: " + ex.getMessage();
+        }
     }
 
     /**
-     * Dummy version of the LOAD TRIP sequence from page 8.
+     * Loads a trip from its saved text file.
      *
-     * @param tripName the trip name
-     * @return a dummy message
+     * <p>This matches the LOAD TRIP sequence from page 8. The file is read
+     * into a new {@link Trip} first. The current trip is replaced only after
+     * the loaded data has been reconstructed successfully, so a missing or
+     * invalid file leaves the current trip unchanged.</p>
+     *
+     * @param tripName the trip name, also used as the file name
+     * @return a summary for the UI, or a failure message
      */
     public String loadTrip(String tripName) {
-        // Submission 5 dummy: no file loading.
-        return "Trip loading is not implemented yet.";
+        if (tripName == null || tripName.trim().isEmpty()) {
+            return "Enter a trip name to load.";
+        }
+
+        File file = new File(Trip.fileNameFor(tripName));
+
+        if (!file.isFile()) {
+            return "Trip file not found: " + file.getName() + ".";
+        }
+
+        try (Scanner scanner = new Scanner(file,
+                StandardCharsets.UTF_8.name())) {
+            Trip loaded = new Trip(tripName.trim());
+            String summary = loaded.load(scanner);
+            currentTrip = loaded;
+            return summary;
+        } catch (IOException ex) {
+            return "Could not read trip file: " + file.getName() + ".";
+        } catch (RuntimeException ex) {
+            return "Could not load trip: " + ex.getMessage();
+        }
     }
 
     /**

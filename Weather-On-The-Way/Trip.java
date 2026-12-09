@@ -1,3 +1,9 @@
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -16,9 +22,10 @@ import java.util.Scanner;
  * previous city.</p>
  *
  * <p>Submission 6: arrival times are calculated by {@link #calculateTimes},
- * and the add methods store the trip's cities, route segments, and stops.
- * Saving/loading, reversing, variability ranges, and real time-zone conversion
- * remain for later work.</p>
+ * the add methods store the trip's cities, route segments, and stops, and
+ * {@link #saveTrip()} / {@link #load(Scanner)} persist the trip as text.
+ * Reversing, variability ranges, and real time-zone conversion remain for
+ * later work.</p>
  */
 public class Trip {
 
@@ -156,6 +163,28 @@ public class Trip {
     }
 
     /**
+     * Returns a city by position.
+     *
+     * @param index the zero-based position in the trip
+     * @return the city
+     * @throws IndexOutOfBoundsException when the index is out of range
+     */
+    public City getCity(int index) {
+        return cities.get(index);
+    }
+
+    /**
+     * Returns a route segment by position.
+     *
+     * @param index the zero-based position in the trip
+     * @return the route segment
+     * @throws IndexOutOfBoundsException when the index is out of range
+     */
+    public RouteSegment getRouteSegment(int index) {
+        return routeSegments.get(index);
+    }
+
+    /**
      * Returns how many cities are in this trip.
      *
      * @return the city count
@@ -204,21 +233,311 @@ public class Trip {
     }
 
     /**
-     * Dummy version of the SAVE TRIP operation from page 7.
+     * Returns the file name used for a trip.
+     *
+     * <p>The trip name is the agreed file-name contract. Characters that are
+     * unsafe in a file name are replaced, and a {@code .txt} extension is
+     * added when it is missing.</p>
+     *
+     * @param tripName the trip name
+     * @return a safe file name ending in {@code .txt}
      */
-    public void saveTrip() {
-        // Submission 5 dummy: no file storage yet.
+    public static String fileNameFor(String tripName) {
+        String base = tripName == null ? "" : tripName.trim();
+
+        if (base.isEmpty()) {
+            base = "trip";
+        }
+
+        base = base.replaceAll("[^A-Za-z0-9._-]", "_");
+
+        if (!base.toLowerCase(Locale.ENGLISH).endsWith(".txt")) {
+            base = base + ".txt";
+        }
+
+        return base;
     }
 
     /**
-     * Dummy version of the LOAD TRIP operation from page 8.
+     * Saves this trip to a text file named after the trip.
      *
-     * @param scanner the scanner that would read the saved trip
-     * @return dummy trip information for the UI
+     * <p>This matches the SAVE TRIP operation from page 7. The file stores the
+     * trip name, the origin, and each following city with the travel time
+     * leading to it and its stop duration.</p>
+     *
+     * @throws IllegalStateException when the trip has no cities or the file
+     *         cannot be written
+     */
+    public void saveTrip() {
+        if (cities.isEmpty()) {
+            throw new IllegalStateException(
+                    "The trip has no cities to save.");
+        }
+
+        File file = new File(fileNameFor(tripName));
+
+        try (PrintWriter writer = new PrintWriter(new OutputStreamWriter(
+                new FileOutputStream(file), StandardCharsets.UTF_8))) {
+            writer.println("tripName=" + escape(tripName));
+            writer.println("origin=" + escape(cities.get(0).getName()));
+            writer.println("stop=" + cities.get(0).getStopDuration());
+
+            for (int i = 1; i < cities.size(); i++) {
+                City city = cities.get(i);
+                int travel = i - 1 < routeSegments.size()
+                        ? routeSegments.get(i - 1).getTravelTime()
+                        : 0;
+
+                writer.println("city=" + escape(city.getName()));
+                writer.println("travel=" + travel);
+                writer.println("stop=" + city.getStopDuration());
+            }
+
+            if (writer.checkError()) {
+                throw new IOException("The file could not be written.");
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("Could not save trip \""
+                    + tripName + "\" to " + file.getName() + ": "
+                    + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Reconstructs this trip from a saved text file.
+     *
+     * <p>This matches the LOAD TRIP operation from page 8. The file is parsed
+     * completely before this trip is changed, so a missing or invalid file
+     * leaves the existing trip untouched.</p>
+     *
+     * @param scanner the scanner that reads the saved trip
+     * @return a summary of the loaded trip
+     * @throws IllegalArgumentException when the file is missing required data
+     *         or contains invalid values
      */
     public String load(Scanner scanner) {
-        // Submission 5 dummy: no file loading yet.
-        return "Trip information is not loaded yet.";
+        if (scanner == null) {
+            throw new IllegalArgumentException(
+                    "A scanner is required to load a trip.");
+        }
+
+        String loadedName = null;
+        String originName = null;
+        int originStop = 0;
+        boolean originStopSeen = false;
+        ArrayList<String> cityNames = new ArrayList<String>();
+        ArrayList<Integer> travelTimes = new ArrayList<Integer>();
+        ArrayList<Integer> stopDurations = new ArrayList<Integer>();
+        int lineNumber = 0;
+
+        while (scanner.hasNextLine()) {
+            String line = scanner.nextLine().trim();
+            lineNumber++;
+
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
+
+            int equals = line.indexOf('=');
+
+            if (equals <= 0) {
+                throw invalidLine(lineNumber, "expected key=value");
+            }
+
+            String key = line.substring(0, equals).trim()
+                    .toLowerCase(Locale.ENGLISH);
+            String value = unescape(line.substring(equals + 1).trim());
+
+            if ("tripname".equals(key)) {
+                if (loadedName != null) {
+                    throw invalidLine(lineNumber, "duplicate tripName");
+                }
+                loadedName = value;
+            } else if ("origin".equals(key)) {
+                if (originName != null) {
+                    throw invalidLine(lineNumber, "duplicate origin");
+                }
+                originName = value;
+            } else if ("city".equals(key)) {
+                if (value.isEmpty()) {
+                    throw invalidLine(lineNumber, "city name is empty");
+                }
+                cityNames.add(value);
+                travelTimes.add(Integer.valueOf(-1));
+                stopDurations.add(Integer.valueOf(0));
+            } else if ("travel".equals(key)) {
+                if (cityNames.isEmpty()) {
+                    throw invalidLine(lineNumber,
+                            "travel must follow a city");
+                }
+
+                int index = cityNames.size() - 1;
+
+                if (travelTimes.get(index).intValue() != -1) {
+                    throw invalidLine(lineNumber,
+                            "duplicate travel for \"" + cityNames.get(index)
+                            + "\"");
+                }
+
+                travelTimes.set(index,
+                        Integer.valueOf(parseMinutes(value, lineNumber,
+                                "travel")));
+            } else if ("stop".equals(key)) {
+                int duration = parseMinutes(value, lineNumber, "stop");
+
+                if (cityNames.isEmpty()) {
+                    if (originStopSeen) {
+                        throw invalidLine(lineNumber,
+                                "duplicate stop for the origin");
+                    }
+                    originStop = duration;
+                    originStopSeen = true;
+                } else {
+                    stopDurations.set(cityNames.size() - 1,
+                            Integer.valueOf(duration));
+                }
+            } else {
+                throw invalidLine(lineNumber,
+                        "unknown key \"" + key + "\"");
+            }
+        }
+
+        if (originName == null || originName.trim().isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Invalid trip file: the origin city is missing.");
+        }
+
+        for (int i = 0; i < cityNames.size(); i++) {
+            if (travelTimes.get(i).intValue() == -1) {
+                throw new IllegalArgumentException(
+                        "Invalid trip file: travel time is missing for \""
+                        + cityNames.get(i) + "\".");
+            }
+        }
+
+        ArrayList<City> loadedCities = new ArrayList<City>();
+        ArrayList<RouteSegment> loadedSegments =
+                new ArrayList<RouteSegment>();
+
+        City origin = new City(originName);
+        origin.setStop(originStop);
+        loadedCities.add(origin);
+
+        City previous = origin;
+
+        for (int i = 0; i < cityNames.size(); i++) {
+            City city = new City(cityNames.get(i));
+            city.setStop(stopDurations.get(i).intValue());
+            loadedCities.add(city);
+            loadedSegments.add(new RouteSegment(previous,
+                    travelTimes.get(i).intValue(), 0));
+            previous = city;
+        }
+
+        if (loadedName == null || loadedName.trim().isEmpty()) {
+            loadedName = tripName;
+        }
+        if (loadedName == null || loadedName.trim().isEmpty()) {
+            loadedName = "Unnamed trip";
+        }
+
+        tripName = loadedName;
+        cities = loadedCities;
+        routeSegments = loadedSegments;
+        prevCity = previous;
+        forecastPlan = new ForecastPlan();
+
+        return "Loaded trip \"" + tripName + "\": " + cities.size()
+                + " cities, " + routeSegments.size() + " route segments, "
+                + getTotalTravelTime() + " minutes driving, "
+                + getTotalStopTime() + " minutes stopping.";
+    }
+
+    /**
+     * Parses a non-negative whole number of minutes.
+     *
+     * @param value the text to parse
+     * @param lineNumber the line being read, used in error messages
+     * @param field the field name, used in error messages
+     * @return the parsed number
+     * @throws IllegalArgumentException when the value is not a whole number
+     *         or is negative
+     */
+    private int parseMinutes(String value, int lineNumber, String field) {
+        try {
+            int minutes = Integer.parseInt(value);
+
+            if (minutes < 0) {
+                throw invalidLine(lineNumber,
+                        field + " cannot be negative");
+            }
+
+            return minutes;
+        } catch (NumberFormatException ex) {
+            throw invalidLine(lineNumber,
+                    field + " must be a whole number");
+        }
+    }
+
+    /**
+     * Builds a consistent invalid-file exception.
+     *
+     * @param lineNumber the line being read
+     * @param reason the problem
+     * @return the exception to throw
+     */
+    private IllegalArgumentException invalidLine(int lineNumber,
+            String reason) {
+        return new IllegalArgumentException("Invalid trip file at line "
+                + lineNumber + ": " + reason + ".");
+    }
+
+    /**
+     * Escapes line breaks so a value stays on one line.
+     *
+     * @param value the value to escape
+     * @return the escaped value
+     */
+    private static String escape(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        return value.replace("\\", "\\\\")
+                .replace("\n", "\\n")
+                .replace("\r", "\\r");
+    }
+
+    /**
+     * Reverses {@link #escape(String)}.
+     *
+     * @param value the escaped value
+     * @return the original value
+     */
+    private static String unescape(String value) {
+        StringBuilder result = new StringBuilder();
+
+        for (int i = 0; i < value.length(); i++) {
+            char current = value.charAt(i);
+
+            if (current == '\\' && i + 1 < value.length()) {
+                char next = value.charAt(++i);
+
+                if (next == 'n') {
+                    result.append('\n');
+                } else if (next == 'r') {
+                    result.append('\r');
+                } else if (next == '\\') {
+                    result.append('\\');
+                } else {
+                    result.append(next);
+                }
+            } else {
+                result.append(current);
+            }
+        }
+
+        return result.toString();
     }
 
     /**
