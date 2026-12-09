@@ -32,11 +32,14 @@ public class EnvCanConnector extends WebsiteConnector {
      */
     @Override
     public String getForecast(String cityName, String time) {
+        if ("Saint John".equalsIgnoreCase(cityName)) {
+            return "10% chance of rain";
+        }
         if ("Moncton".equalsIgnoreCase(cityName)) {
             return "30% chance of rain";
         }
         if ("Halifax".equalsIgnoreCase(cityName)) {
-            return "10% chance of rain";
+            return "60% chance of rain";
         }
         return "0% chance of rain";
     }

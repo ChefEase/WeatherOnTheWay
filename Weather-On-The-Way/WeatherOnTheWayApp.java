@@ -13,9 +13,9 @@ public class WeatherOnTheWayApp extends Application {
 
     private static final String APP_TITLE = "Weather On The Way";
     private static final int WINDOW_WIDTH = 1040;
-    private static final int WINDOW_HEIGHT = 720;
+    private static final int WINDOW_HEIGHT = 800;
     private static final int MIN_WIDTH = 880;
-    private static final int MIN_HEIGHT = 660;
+    private static final int MIN_HEIGHT = 700;
 
     @Override
     public void start(Stage stage) {

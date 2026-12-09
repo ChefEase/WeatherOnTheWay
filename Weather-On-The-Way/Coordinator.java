@@ -1,6 +1,12 @@
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Coordinates the JavaFX UI and the model classes.
@@ -15,6 +21,12 @@ public class Coordinator {
     private Trip currentTrip;
     private EnvCanConnector envCanConnector;
     private WeatherNetworkConnector weatherNetworkConnector;
+    private final Map<String, RouteData> savedTrips = new HashMap<>();
+    private String lastForecastError;
+
+    private static final DateTimeFormatter ARRIVAL_FORMAT =
+            DateTimeFormatter.ofPattern("h:mm a", Locale.US);
+    private static final Pattern PERCENT_PATTERN = Pattern.compile("(\\d+)\\s*%");
 
     /**
      * Creates the coordinator and its structural connector objects.
@@ -29,26 +41,90 @@ public class Coordinator {
     }
 
     /**
-     * Dummy trip initialisation used by the existing JavaFX UI.
+     * Initializes a new trip.
+     *
+     * <p>This only creates the trip object. The starting city, intermediate
+     * cities, stops, and destination are added afterwards in entered order, so
+     * initializing the trip does not discard cities the UI has already
+     * collected.</p>
      *
      * @param startCity the starting city entered in the UI
      * @param destCity the destination city entered in the UI
-     * @return a dummy message for the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String initTrip(String startCity, String destCity) {
-        return "Coordinator received trip: " + startCity + " -> " + destCity + ".";
+        if (isBlank(startCity)) {
+            return "Starting city is required.";
+        }
+        if (isBlank(destCity)) {
+            return "Destination city is required.";
+        }
+
+        currentTrip = new Trip(startCity + " to " + destCity);
+        return null;
     }
 
     /**
-     * Dummy stop update used by the existing JavaFX UI.
+     * Adds the starting city to the current trip.
      *
-     * @param stopCity the stop city entered in the UI
+     * @param cityName the starting city name
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addOrigin(String cityName) {
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(cityName)) {
+            return "Starting city is required.";
+        }
+
+        currentTrip.addOrigin(cityName);
+        return null;
+    }
+
+    /**
+     * Adds an intermediate city or the destination to the current trip.
+     *
+     * @param cityName the city name
+     * @param travelTime the travel time for the leg, in minutes
+     * @param timeZoneChange the time-zone change for the leg
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addCity(String cityName, int travelTime, int timeZoneChange) {
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(cityName)) {
+            return "City name is required.";
+        }
+        if (travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
+        }
+
+        currentTrip.addCity(cityName, travelTime, timeZoneChange);
+        return null;
+    }
+
+    /**
+     * Adds a stop duration to the current trip.
+     *
+     * @param stopCity the city that has the stop
      * @param stopMinutes the stop duration in minutes
-     * @return a dummy message for the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String addStop(String stopCity, int stopMinutes) {
-        return "Coordinator received stop: " + stopCity
-                + " (" + stopMinutes + " min stop).";
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(stopCity)) {
+            return "Stop city is required.";
+        }
+        if (stopMinutes < 0) {
+            return "Stop duration cannot be negative.";
+        }
+
+        currentTrip.addStop(stopCity, stopMinutes);
+        return null;
     }
 
     /**
@@ -58,26 +134,6 @@ public class Coordinator {
      */
     public void startTrip(String name) {
         // Submission 5 dummy: no real Trip object is created or stored.
-    }
-
-    /**
-     * Dummy version of the ADD ORIGIN CITY sequence from page 4.
-     *
-     * @param cityName the starting city name
-     */
-    public void addOrigin(String cityName) {
-        // Submission 5 dummy: no real city management.
-    }
-
-    /**
-     * Dummy version of the ADD CITY sequence from page 5.
-     *
-     * @param cityName the city name
-     * @param travelTime the travel time for the leg
-     * @param timeZoneChange the time-zone change for the leg
-     */
-    public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        // Submission 5 dummy: no real route management.
     }
 
     /**
@@ -101,21 +157,51 @@ public class Coordinator {
     }
 
     /**
-     * Dummy version of the SAVE TRIP sequence from page 7.
+     * Saves the supplied route so it can be restored later in this session.
+     *
+     * <p>This mirrors the SAVE TRIP sequence from page 7. File reading and
+     * writing are intentionally out of scope for Submission 5, so the route is
+     * kept in memory only. Saving a route does not require a forecast.</p>
+     *
+     * @param fileName the name entered by the user
+     * @param route the current route information collected by the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
-    public void saveTrip() {
-        // Submission 5 dummy: no file storage.
+    public String saveTrip(String fileName, RouteData route) {
+        if (isBlank(fileName)) {
+            return "Trip filename is required.";
+        }
+        if (route == null) {
+            return "Trip information is required.";
+        }
+        if (isBlank(route.getOrigin())) {
+            return "Starting city is required before saving.";
+        }
+        if (isBlank(route.getDestination())) {
+            return "Destination is required before saving.";
+        }
+        if (route.getFinalTravelMinutes() <= 0) {
+            return "Travel duration must be greater than 0 before saving.";
+        }
+
+        savedTrips.put(fileName.trim(), route);
+        return null;
     }
 
     /**
-     * Dummy version of the LOAD TRIP sequence from page 8.
+     * Loads a route previously saved in this session.
      *
-     * @param tripName the trip name
-     * @return a dummy message
+     * <p>This mirrors the LOAD TRIP sequence from page 8. No file is read; the
+     * route comes from the in-memory save store.</p>
+     *
+     * @param fileName the name entered by the user
+     * @return the saved route, or {@code null} if no route has that name
      */
-    public String loadTrip(String tripName) {
-        // Submission 5 dummy: no file loading.
-        return "Trip loading is not implemented yet.";
+    public RouteData loadTrip(String fileName) {
+        if (isBlank(fileName)) {
+            return null;
+        }
+        return savedTrips.get(fileName.trim());
     }
 
     /**
@@ -135,36 +221,195 @@ public class Coordinator {
     }
 
     /**
-     * Dummy destination update used by the final-destination UI.
+     * Convenience destination update used by the final-destination UI.
      *
      * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed,
      * because time zones are out of scope for this submission.</p>
      *
      * @param cityName user-entered destination city
      * @param travelTime travel duration to the destination, in hours
-     * @return a dummy response for the UI to display
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String addCity(String cityName, double travelTime) {
-        return "Coordinator received destination: " + cityName
-                + " (" + travelTime + " h away).";
+        if (!Double.isFinite(travelTime) || travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
+        }
+
+        int travelMinutes = (int) Math.round(travelTime * 60);
+        if (travelMinutes <= 0) {
+            return "Travel duration must be at least 1 minute.";
+        }
+
+        return addCity(cityName, travelMinutes, 0);
+    }
+
+    private boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
     }
 
     /**
-     * Dummy weather-plan request used by the Generate Weather Plan button.
+     * Generates weather-plan rows for the current trip.
      *
-     * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
-     * {@code getForecast(startTime)}. The returned rows are fixed dummy data;
-     * no forecast is generated, no arrival times are calculated, and no API is
-     * contacted.</p>
+     * <p>The arrival time for each city is calculated from the selected
+     * departure date/time, the travel time of each leg, and the stop duration
+     * at the preceding city. The precipitation probability is parsed from the
+     * Environment Canada response.</p>
+     *
+     * <p>If the trip has no cities, or the Environment Canada connection
+     * fails, an empty list is returned and {@link #getLastForecastError()}
+     * describes the failure for the UI.</p>
      *
      * @param startTime user-selected departure date and time
-     * @return dummy weather-plan rows for the UI to display
+     * @return calculated weather-plan rows for the UI to display
      */
     public List<WeatherEntry> getForecast(LocalDateTime startTime) {
-        List<WeatherEntry> entries = new ArrayList<>();
-        entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
-        entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
+        lastForecastError = null;
+
+        if (startTime == null) {
+            lastForecastError = "A departure date and time are required.";
+            return new ArrayList<WeatherEntry>();
+        }
+        if (currentTrip == null) {
+            lastForecastError = "No trip has been initialized.";
+            return new ArrayList<WeatherEntry>();
+        }
+
+        List<City> cities = currentTrip.getCities();
+        List<RouteSegment> segments = currentTrip.getRouteSegments();
+
+        if (cities.isEmpty()) {
+            lastForecastError = "No forecast is available for this trip.";
+            return new ArrayList<WeatherEntry>();
+        }
+
+        List<WeatherEntry> entries = new ArrayList<WeatherEntry>();
+        LocalDateTime arrival = startTime;
+
+        for (int i = 0; i < cities.size(); i++) {
+            City city = cities.get(i);
+
+            if (i > 0) {
+                City previous = cities.get(i - 1);
+                arrival = arrival.plusMinutes(previous.getStopDuration());
+
+                if (i - 1 < segments.size()) {
+                    arrival = arrival.plusMinutes(segments.get(i - 1).getTravelTime());
+                }
+            }
+
+            String forecastText;
+            try {
+                forecastText = envCanConnector.getForecast(
+                        city.getName(), arrival.format(ARRIVAL_FORMAT));
+            } catch (RuntimeException ex) {
+                lastForecastError =
+                        "The Environment Canada connection failed. Please try again.";
+                return new ArrayList<WeatherEntry>();
+            }
+
+            int rainChance = parsePercent(forecastText);
+            if (rainChance < 0) {
+                lastForecastError = "The Environment Canada connection returned no usable forecast.";
+                return new ArrayList<WeatherEntry>();
+            }
+
+            entries.add(new WeatherEntry(
+                    city.getName(),
+                    arrival.format(ARRIVAL_FORMAT),
+                    rainChance));
+        }
+
         return entries;
+    }
+
+    /**
+     * Returns the error from the most recent forecast request.
+     *
+     * @return the error message, or {@code null} when the request succeeded
+     */
+    public String getLastForecastError() {
+        return lastForecastError;
+    }
+
+    private int parsePercent(String forecastText) {
+        if (forecastText == null) {
+            return -1;
+        }
+        Matcher matcher = PERCENT_PATTERN.matcher(forecastText);
+        if (!matcher.find()) {
+            return -1;
+        }
+        return Integer.parseInt(matcher.group(1));
+    }
+
+    /**
+     * One intermediate city captured for saving/loading.
+     *
+     * <p>Keeps the city name, the travel time to that city, and the stop
+     * duration at that city.</p>
+     */
+    public static final class RouteStop {
+        private final String cityName;
+        private final int travelMinutes;
+        private final int stopMinutes;
+
+        public RouteStop(String cityName, int travelMinutes, int stopMinutes) {
+            this.cityName = cityName;
+            this.travelMinutes = travelMinutes;
+            this.stopMinutes = stopMinutes;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public int getTravelMinutes() {
+            return travelMinutes;
+        }
+
+        public int getStopMinutes() {
+            return stopMinutes;
+        }
+    }
+
+    /**
+     * Route information passed between the UI and the Coordinator for
+     * saving and loading.
+     *
+     * <p>The ordered stop list preserves intermediate cities in entered order,
+     * along with each city's travel and stop durations.</p>
+     */
+    public static final class RouteData {
+        private final String origin;
+        private final String destination;
+        private final int finalTravelMinutes;
+        private final List<RouteStop> stops;
+
+        public RouteData(String origin, String destination, int finalTravelMinutes,
+                List<RouteStop> stops) {
+            this.origin = origin;
+            this.destination = destination;
+            this.finalTravelMinutes = finalTravelMinutes;
+            this.stops = stops == null
+                    ? new ArrayList<RouteStop>()
+                    : new ArrayList<RouteStop>(stops);
+        }
+
+        public String getOrigin() {
+            return origin;
+        }
+
+        public String getDestination() {
+            return destination;
+        }
+
+        public int getFinalTravelMinutes() {
+            return finalTravelMinutes;
+        }
+
+        public List<RouteStop> getStops() {
+            return new ArrayList<RouteStop>(stops);
+        }
     }
 
     /**
