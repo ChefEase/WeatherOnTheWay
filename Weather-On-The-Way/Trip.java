@@ -56,6 +56,7 @@ public class Trip {
     private ForecastPlan forecastPlan;
     private String tripName;
     private City prevCity;
+    private String lastStartTime;
 
     /**
      * Creates a new trip with empty collections.
@@ -70,6 +71,7 @@ public class Trip {
         this.routeSegments = new ArrayList<RouteSegment>();
         this.forecastPlan = new ForecastPlan();
         this.prevCity = null;
+        this.lastStartTime = null;
     }
 
     /**
@@ -446,6 +448,7 @@ public class Trip {
         routeSegments = loadedSegments;
         prevCity = previous;
         forecastPlan = new ForecastPlan();
+        lastStartTime = null;
 
         return "Loaded trip \"" + tripName + "\": " + cities.size()
                 + " cities, " + routeSegments.size() + " route segments, "
@@ -568,31 +571,107 @@ public class Trip {
      *         cannot be parsed
      */
     public void calculateTimes(String startTime, float percentVariability) {
-        LocalDateTime currentTime = parseStartTime(startTime);
+        calculateAndStoreTimes(startTime, percentVariability);
+    }
 
+    /**
+     * Calculates arrival times and builds a forecast plan for every city.
+     *
+     * <p>This follows the REQUEST FORECAST FOR TRIP sequence. Arrival times are
+     * calculated first, then each city's calculated date and time is sent to
+     * the weather connector. The number of cities is not fixed: the loop uses
+     * the trip's own city list.</p>
+     *
+     * @param startTime the trip start time
+     * @param percentVariability the variability percentage
+     * @param connector the weather connector to use
+     * @return the completed forecast plan
+     * @throws IllegalStateException when the trip has no cities
+     * @throws IllegalArgumentException when no connector is supplied or the
+     *         start time cannot be parsed
+     */
+    public ForecastPlan generateForecastPlan(String startTime,
+            float percentVariability, WebsiteConnector connector) {
         if (cities.isEmpty()) {
-            return;
+            throw new IllegalStateException(
+                    "The trip has no cities to forecast.");
+        }
+        if (connector == null) {
+            throw new IllegalArgumentException(
+                    "A weather connector is required.");
         }
 
-        City origin = cities.get(0);
-        String start = DISPLAY_FORMAT.format(currentTime);
-        origin.setArrivalTime(start);
-        origin.setMaxArrivalTime(start);
+        ArrayList<LocalDateTime> arrivals =
+                calculateAndStoreTimes(startTime, percentVariability);
+        ForecastPlan plan = new ForecastPlan();
 
-        for (int i = 0; i < routeSegments.size(); i++) {
+        for (int i = 0; i < cities.size(); i++) {
+            City city = cities.get(i);
+            LocalDateTime arrival = arrivals.get(
+                    Math.min(i, arrivals.size() - 1));
+            String forecastInfo;
+
+            try {
+                forecastInfo = connector.getForecast(city.getName(),
+                        arrival.toString());
+            } catch (RuntimeException ex) {
+                forecastInfo = "Forecast unavailable: " + ex.getMessage();
+            }
+
+            plan.addEntry(city.getName(), DISPLAY_FORMAT.format(arrival),
+                    forecastInfo);
+        }
+
+        forecastPlan = plan;
+        return plan;
+    }
+
+    /**
+     * Calculates the arrival date/time for every city and stores the display
+     * time on each city.
+     *
+     * @param startTime the trip start time
+     * @param percentVariability the variability percentage
+     * @return the arrival date/time for each city, in trip order
+     */
+    private ArrayList<LocalDateTime> calculateAndStoreTimes(String startTime,
+            float percentVariability) {
+        LocalDateTime currentTime = parseStartTime(startTime);
+        lastStartTime = startTime;
+        ArrayList<LocalDateTime> arrivals = new ArrayList<LocalDateTime>();
+
+        if (cities.isEmpty()) {
+            return arrivals;
+        }
+
+        arrivals.add(currentTime);
+
+        for (int i = 0; i < routeSegments.size()
+                && i + 1 < cities.size(); i++) {
             RouteSegment segment = routeSegments.get(i);
 
             if (segment == null) {
+                arrivals.add(currentTime);
                 continue;
             }
 
-            if (i + 1 < cities.size()) {
-                segment.setNextCity(cities.get(i + 1));
-            }
-
+            segment.setNextCity(cities.get(i + 1));
             currentTime = segment.calculateTime(currentTime,
                     percentVariability);
+            arrivals.add(currentTime);
         }
+
+        while (arrivals.size() < cities.size()) {
+            arrivals.add(currentTime);
+        }
+
+        for (int i = 0; i < cities.size(); i++) {
+            String display = DISPLAY_FORMAT.format(arrivals.get(i));
+            cities.get(i).setArrivalTime(display);
+            cities.get(i).setMaxArrivalTime(display);
+        }
+
+        return arrivals;
     }
 
     /**
@@ -645,12 +724,22 @@ public class Trip {
     }
 
     /**
-     * Dummy version of the GET FORECAST operation from page 13.
+     * Builds the forecast plan using the most recently calculated start time.
      *
-     * @param websiteConnector the weather connector that would be used
+     * <p>This matches the GET FORECAST operation from page 13. A start time
+     * must have been calculated first.</p>
+     *
+     * @param websiteConnector the weather connector to use
+     * @throws IllegalStateException when arrival times have not been
+     *         calculated yet
      */
     public void getForecast(WebsiteConnector websiteConnector) {
-        // Submission 5 dummy: no actual forecast retrieval yet.
+        if (lastStartTime == null) {
+            throw new IllegalStateException(
+                    "Calculate the trip times before requesting a forecast.");
+        }
+
+        generateForecastPlan(lastStartTime, 0f, websiteConnector);
     }
 
     /**

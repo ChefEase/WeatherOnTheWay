@@ -215,23 +215,27 @@ public class Coordinator {
     }
 
     /**
-     * Dummy version of the REQUEST FORECAST sequence from page 11.
+     * Generates the forecast plan for the current trip.
+     *
+     * <p>This matches the REQUEST FORECAST sequence from page 11. Arrival
+     * times are calculated first, then Environment Canada is asked for every
+     * city's forecast. The number of cities comes from the trip itself.</p>
      *
      * @param startTime the requested start time
-     * @return the hardcoded Submission 5 forecast plan
+     * @return the prepared forecast plan, or a failure message
      */
     public String getForecast(String startTime) {
-        ForecastPlan plan = new ForecastPlan();
+        if (currentTrip == null) {
+            return "Start a trip first.";
+        }
 
-        // Submission 5 dummy plan: the times are fixed display values and
-        // the forecast text comes from the hardcoded Environment Canada
-        // connector. No arrival-time or weather calculation is performed.
-        plan.addEntry("Moncton", "10:30 AM",
-                envCanConnector.getForecast("Moncton", startTime));
-        plan.addEntry("Halifax", "1:20 PM",
-                envCanConnector.getForecast("Halifax", startTime));
-
-        return plan.toString();
+        try {
+            ForecastPlan plan = currentTrip.generateForecastPlan(startTime,
+                    0f, envCanConnector);
+            return plan.toString();
+        } catch (RuntimeException ex) {
+            return "Could not generate forecast: " + ex.getMessage();
+        }
     }
 
     /**
@@ -309,20 +313,40 @@ public class Coordinator {
     }
 
     /**
-     * Dummy weather-plan request used by the Generate Weather Plan button.
+     * Generates the weather-plan rows used by the existing JavaFX UI.
      *
-     * <p>Mirrors the REQUEST FORECAST FOR TRIP sequence call
-     * {@code getForecast(startTime)}. The returned rows are fixed dummy data;
-     * no forecast is generated, no arrival times are calculated, and no API is
-     * contacted.</p>
+     * <p>This mirrors the REQUEST FORECAST FOR TRIP sequence. The rows now
+     * come from the trip's calculated arrival times and live Environment
+     * Canada forecasts. If no usable trip exists, an empty list is returned
+     * so the UI can display its existing "no forecast" state.</p>
      *
      * @param startTime user-selected departure date and time
-     * @return dummy weather-plan rows for the UI to display
+     * @return one row per city, or an empty list when forecasting is not
+     *         possible
      */
     public List<WeatherEntry> getForecast(LocalDateTime startTime) {
         List<WeatherEntry> entries = new ArrayList<>();
-        entries.add(new WeatherEntry("Moncton", "10:30 AM", 30));
-        entries.add(new WeatherEntry("Halifax", "1:20 PM", 10));
+
+        if (currentTrip == null || currentTrip.getCityCount() == 0
+                || startTime == null) {
+            return entries;
+        }
+
+        try {
+            ForecastPlan plan = currentTrip.generateForecastPlan(
+                    startTime.toString(), 0f, envCanConnector);
+
+            for (ForecastPlan.Entry entry : plan.getEntries()) {
+                entries.add(new WeatherEntry(entry.getCityName(),
+                        entry.getArrivalTime(), entry.getProbability(),
+                        entry.getForecastInfo()));
+            }
+        } catch (RuntimeException ex) {
+            // Keep the UI-safe empty-list contract when the plan cannot be
+            // built. Individual forecast failures are already represented as
+            // unavailable entries by Trip.
+        }
+
         return entries;
     }
 
@@ -367,18 +391,32 @@ public class Coordinator {
     /**
      * One read-only row in the weather-plan results table.
      *
-     * <p>This is a simple transfer type for the current dummy response. It does
-     * not calculate, store, or fetch weather data.</p>
+     * <p>The percentage is {@code -1} when weather is unavailable. Use
+     * {@link #getRainChanceText()} for display so an unavailable forecast is
+     * never shown as a false 0%.</p>
      */
     public static final class WeatherEntry {
         private final String cityName;
         private final String arrivalTime;
         private final int rainChancePercent;
+        private final String forecastInfo;
+        private final boolean available;
+        private final String rainChanceText;
 
         public WeatherEntry(String cityName, String arrivalTime, int rainChancePercent) {
+            this(cityName, arrivalTime, rainChancePercent, "");
+        }
+
+        public WeatherEntry(String cityName, String arrivalTime,
+                int rainChancePercent, String forecastInfo) {
             this.cityName = cityName;
             this.arrivalTime = arrivalTime;
             this.rainChancePercent = rainChancePercent;
+            this.forecastInfo = forecastInfo == null ? "" : forecastInfo;
+            this.available = rainChancePercent >= 0;
+            this.rainChanceText = available
+                    ? rainChancePercent + "%"
+                    : "Unavailable";
         }
 
         public String getCityName() {
@@ -389,8 +427,40 @@ public class Coordinator {
             return arrivalTime;
         }
 
+        /**
+         * Returns the precipitation probability.
+         *
+         * @return 0 to 100, or -1 when the forecast is unavailable
+         */
         public int getRainChancePercent() {
             return rainChancePercent;
+        }
+
+        /**
+         * Returns the text to display in the percentage column.
+         *
+         * @return a percentage such as {@code "40%"}, or {@code "Unavailable"}
+         */
+        public String getRainChanceText() {
+            return rainChanceText;
+        }
+
+        /**
+         * Reports whether a precipitation probability is available.
+         *
+         * @return true when the percentage is 0 to 100
+         */
+        public boolean isAvailable() {
+            return available;
+        }
+
+        /**
+         * Returns the original forecast text.
+         *
+         * @return the forecast information, or an empty string
+         */
+        public String getForecastInfo() {
+            return forecastInfo;
         }
     }
 
