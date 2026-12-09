@@ -3,23 +3,28 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Scanner;
 
 /**
  * Coordinates the JavaFX UI and the model classes.
  *
  * <p>This follows the coordinator lifeline used in Subm4_solution.pdf and
- * keeps the methods required by the existing JavaFX UI. Submission 6:
- * trip start-up, origin/city/stop operations, city validation, and text-file
- * save/load are wired to the model and connector. Forecast generation remains
- * later work.</p>
+ * keeps the methods required by the existing JavaFX UI. Submission 6: trip
+ * start-up, origin/city/stop operations, city validation, text-file
+ * save/load, and real forecast generation are wired to the model and
+ * connector.</p>
  */
 public class Coordinator {
 
     private Trip currentTrip;
     private EnvCanConnector envCanConnector;
     private WeatherNetworkConnector weatherNetworkConnector;
+    private final Map<String, RouteData> savedTrips = new HashMap<>();
+    private String lastForecastError;
+    private String lastLoadError;
 
     /**
      * Creates the coordinator and its structural connector objects.
@@ -34,53 +39,27 @@ public class Coordinator {
     }
 
     /**
-     * Starts a trip from the existing JavaFX UI and records its origin.
+     * Initializes a new trip.
      *
-     * <p>This keeps the current interface working while using the same
-     * {@link #startTrip(String)} and {@link #addOrigin(String)} operations as
-     * the explicit trip flow. A validation or connection problem is returned
-     * as a message instead of escaping into the UI event handler.</p>
+     * <p>This only creates the trip object. The starting city, intermediate
+     * cities, stops, and destination are added afterwards in entered order, so
+     * initializing the trip does not discard cities the UI has already
+     * collected.</p>
      *
      * @param startCity the starting city entered in the UI
      * @param destCity the destination city entered in the UI
-     * @return a message for the UI
+     * @return {@code null} on success, otherwise an error message for the UI
      */
     public String initTrip(String startCity, String destCity) {
-        try {
-            startTrip(startCity + " to " + destCity);
-            addOrigin(startCity);
-            return "Trip started: " + startCity + " -> " + destCity + ".";
-        } catch (RuntimeException ex) {
-            return "Could not start trip: " + ex.getMessage();
+        if (isBlank(startCity)) {
+            return "Starting city is required.";
         }
-    }
-
-    /**
-     * Adds or updates a stop duration on a city in the current trip.
-     *
-     * <p>This method checks that a trip exists and that the duration is not
-     * negative, then passes the request to {@link Trip#addStop(String, int)}.
-     * The model performs the actual storage.</p>
-     *
-     * @param stopCity the stop city entered in the UI
-     * @param stopMinutes the stop duration in minutes
-     * @return a success or failure message for the UI
-     */
-    public String addStop(String stopCity, int stopMinutes) {
-        if (currentTrip == null) {
-            return "Start a trip first.";
-        }
-        if (stopCity == null || stopCity.trim().isEmpty()) {
-            return "Enter a stop city.";
-        }
-        if (stopMinutes < 0) {
-            return "Stop duration cannot be negative.";
-        }
-        if (!currentTrip.addStop(stopCity.trim(), stopMinutes)) {
-            return "City not found in the trip: " + stopCity + ".";
+        if (isBlank(destCity)) {
+            return "Destination city is required.";
         }
 
-        return "Added " + stopMinutes + " min stop in " + stopCity + ".";
+        currentTrip = new Trip(startCity.trim() + " to " + destCity.trim());
+        return null;
     }
 
     /**
@@ -94,7 +73,7 @@ public class Coordinator {
      * @throws IllegalArgumentException when the name is null or blank
      */
     public void startTrip(String name) {
-        if (name == null || name.trim().isEmpty()) {
+        if (isBlank(name)) {
             throw new IllegalArgumentException("A trip name is required.");
         }
 
@@ -109,109 +88,111 @@ public class Coordinator {
      * may be added to the trip.</p>
      *
      * @param cityName the starting city name
-     * @throws IllegalStateException when no trip has been started
-     * @throws IllegalArgumentException when the city is blank or invalid
+     * @return {@code null} on success, otherwise an error message for the UI
      */
-    public void addOrigin(String cityName) {
-        requireCurrentTrip();
-        requireValidCity(cityName);
-
-        if (currentTrip.getCityCount() > 0) {
-            throw new IllegalStateException(
-                    "The current trip already has an origin city.");
-        }
-
-        currentTrip.addOrigin(cityName.trim());
-    }
-
-    /**
-     * Adds a city and its route segment using a travel time in minutes.
-     *
-     * <p>This matches the ADD CITY sequence from page 5. The city is
-     * validated before the model stores it.</p>
-     *
-     * @param cityName the city name
-     * @param travelTime the travel time for the leg, in minutes
-     * @param timeZoneChange the time-zone change for the leg
-     * @throws IllegalStateException when no trip or origin exists
-     * @throws IllegalArgumentException when the city or travel time is invalid
-     */
-    public void addCity(String cityName, int travelTime, int timeZoneChange) {
-        requireCurrentTrip();
-        requireOrigin();
-
-        if (travelTime <= 0) {
-            throw new IllegalArgumentException(
-                    "Travel time must be greater than 0 minutes.");
-        }
-
-        requireValidCity(cityName);
-        currentTrip.addCity(cityName.trim(), travelTime, timeZoneChange);
-    }
-
-    /**
-     * Adds a city and its route segment using a travel time in hours.
-     *
-     * <p>The hours are converted to whole minutes exactly once, so 1.5 hours
-     * becomes 90 minutes. This overload returns a message for the UI instead
-     * of throwing, because the current interface displays its result.</p>
-     *
-     * @param cityName the city name
-     * @param travelTime the travel time for the leg, in hours
-     * @return a success or failure message for the UI
-     */
-    public String addCity(String cityName, double travelTime) {
+    public String addOrigin(String cityName) {
         if (currentTrip == null) {
-            return "Start a trip first.";
+            return "Trip has not been initialized.";
         }
-        if (currentTrip.getCityCount() == 0) {
-            return "Add an origin city first.";
+        if (isBlank(cityName)) {
+            return "Starting city is required.";
         }
-        if (cityName == null || cityName.trim().isEmpty()) {
-            return "Enter a city name.";
-        }
-        if (!Double.isFinite(travelTime) || travelTime <= 0) {
-            return "Travel time must be greater than 0.";
+        if (currentTrip.getCityCount() > 0) {
+            return "The current trip already has an origin city.";
         }
 
-        int minutes = (int) Math.round(travelTime * 60.0);
-        if (minutes <= 0) {
-            return "Travel time is too short.";
-        }
-
-        boolean valid;
         try {
-            valid = envCanConnector.validateCity(cityName.trim());
+            if (!envCanConnector.validateCity(cityName.trim())) {
+                return "Invalid city: " + cityName + ".";
+            }
         } catch (RuntimeException ex) {
             return "Could not validate " + cityName + ": " + ex.getMessage();
         }
 
-        if (!valid) {
-            return "Invalid city: " + cityName + ".";
-        }
-
-        currentTrip.addCity(cityName.trim(), minutes, 0);
-        return "Added " + cityName + " (" + minutes + " min travel).";
+        currentTrip.addOrigin(cityName.trim());
+        return null;
     }
 
     /**
-     * Returns a message describing the current trip's state.
+     * Adds an intermediate city or the destination to the current trip.
      *
-     * <p>This supports independent checking from the BlueJ object bench
-     * without exposing the {@link Trip} object to the UI.</p>
-     *
-     * @return a short summary, or a message when no trip exists
+     * @param cityName the city name
+     * @param travelTime the travel time for the leg, in minutes
+     * @param timeZoneChange the time-zone change for the leg
+     * @return {@code null} on success, otherwise an error message for the UI
      */
-    public String getTripSummary() {
+    public String addCity(String cityName, int travelTime, int timeZoneChange) {
         if (currentTrip == null) {
-            return "No current trip.";
+            return "Trip has not been initialized.";
+        }
+        if (currentTrip.getCityCount() == 0) {
+            return "Add an origin city first.";
+        }
+        if (isBlank(cityName)) {
+            return "City name is required.";
+        }
+        if (travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
         }
 
-        return "Trip \"" + currentTrip.getTripName() + "\": "
-                + currentTrip.getCityCount() + " cities, "
-                + currentTrip.getRouteSegmentCount() + " route segments, "
-                + currentTrip.getTotalTravelTime() + " minutes driving, "
-                + currentTrip.getTotalStopTime() + " minutes stopping.";
+        try {
+            if (!envCanConnector.validateCity(cityName.trim())) {
+                return "Invalid city: " + cityName + ".";
+            }
+        } catch (RuntimeException ex) {
+            return "Could not validate " + cityName + ": " + ex.getMessage();
+        }
+
+        currentTrip.addCity(cityName.trim(), travelTime, timeZoneChange);
+        return null;
+    }
+
+    /**
+     * Convenience destination update used by the final-destination UI.
+     *
+     * <p>Mirrors the ADD CITY sequence with the time-zone parameter removed.
+     * Travel hours are converted to whole minutes exactly once.</p>
+     *
+     * @param cityName user-entered destination city
+     * @param travelTime travel duration to the destination, in hours
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addCity(String cityName, double travelTime) {
+        if (!Double.isFinite(travelTime) || travelTime <= 0) {
+            return "Travel duration must be greater than 0.";
+        }
+
+        int travelMinutes = (int) Math.round(travelTime * 60.0);
+
+        if (travelMinutes <= 0) {
+            return "Travel duration must be at least 1 minute.";
+        }
+
+        return addCity(cityName, travelMinutes, 0);
+    }
+
+    /**
+     * Adds a stop duration to the current trip.
+     *
+     * @param stopCity the city that has the stop
+     * @param stopMinutes the stop duration in minutes
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String addStop(String stopCity, int stopMinutes) {
+        if (currentTrip == null) {
+            return "Trip has not been initialized.";
+        }
+        if (isBlank(stopCity)) {
+            return "Stop city is required.";
+        }
+        if (stopMinutes < 0) {
+            return "Stop duration cannot be negative.";
+        }
+        if (!currentTrip.addStop(stopCity.trim(), stopMinutes)) {
+            return "City not found in the trip: " + stopCity + ".";
+        }
+
+        return null;
     }
 
     /**
@@ -239,6 +220,66 @@ public class Coordinator {
     }
 
     /**
+     * Generates the weather-plan rows used by the JavaFX UI.
+     *
+     * <p>The rows now come from the trip's calculated arrival times and live
+     * Environment Canada forecasts. If a city's forecast is unavailable, its
+     * row is still returned with a {@code -1} probability and an
+     * {@code "Unavailable"} display value, never a false 0%.</p>
+     *
+     * @param startTime user-selected departure date and time
+     * @return one row per city, or an empty list when forecasting is not
+     *         possible
+     */
+    public List<WeatherEntry> getForecast(LocalDateTime startTime) {
+        lastForecastError = null;
+        List<WeatherEntry> entries = new ArrayList<WeatherEntry>();
+
+        if (startTime == null) {
+            lastForecastError = "A departure date and time are required.";
+            return entries;
+        }
+        if (currentTrip == null) {
+            lastForecastError = "No trip has been initialized.";
+            return entries;
+        }
+        if (currentTrip.getCityCount() == 0) {
+            lastForecastError = "No forecast is available for this trip.";
+            return entries;
+        }
+
+        try {
+            ForecastPlan plan = currentTrip.generateForecastPlan(
+                    startTime.toString(), 0f, envCanConnector);
+
+            for (ForecastPlan.Entry entry : plan.getEntries()) {
+                entries.add(new WeatherEntry(entry.getCityName(),
+                        entry.getArrivalTime(), entry.getProbability(),
+                        entry.getForecastInfo()));
+            }
+        } catch (RuntimeException ex) {
+            lastForecastError = "The forecast could not be generated: "
+                    + ex.getMessage();
+            return new ArrayList<WeatherEntry>();
+        }
+
+        if (entries.isEmpty()) {
+            lastForecastError = "No forecast is available for this trip.";
+        }
+
+        return entries;
+    }
+
+    /**
+     * Returns the error from the most recent forecast request.
+     *
+     * @return the error message, or {@code null} when the request succeeded
+     */
+    public String getLastForecastError() {
+        return lastForecastError;
+    }
+
+    /**
      * Saves the current trip using the agreed trip-name file contract.
      *
      * <p>This matches the SAVE TRIP sequence from page 7. The model writes the
@@ -262,6 +303,81 @@ public class Coordinator {
     }
 
     /**
+     * Saves the route information collected by the UI.
+     *
+     * <p>The route is kept for the current session and also written to the
+     * agreed text file so it survives a restart.</p>
+     *
+     * @param fileName the name entered by the user
+     * @param route the route information collected by the UI
+     * @return {@code null} on success, otherwise an error message for the UI
+     */
+    public String saveTrip(String fileName, RouteData route) {
+        if (isBlank(fileName)) {
+            return "Trip filename is required.";
+        }
+        if (route == null) {
+            return "Trip information is required.";
+        }
+        if (isBlank(route.getOrigin())) {
+            return "Starting city is required before saving.";
+        }
+        if (isBlank(route.getDestination())) {
+            return "Destination is required before saving.";
+        }
+        if (route.getFinalTravelMinutes() <= 0) {
+            return "Travel duration must be greater than 0 before saving.";
+        }
+
+        String key = fileName.trim();
+        savedTrips.put(key, route);
+
+        try {
+            Trip trip = tripFromRoute(route, key);
+            trip.saveTrip();
+        } catch (RuntimeException ex) {
+            return "Trip saved for this session, but the file could not be written: "
+                    + ex.getMessage();
+        }
+
+        return null;
+    }
+
+    /**
+     * Loads a saved route for the JavaFX UI.
+     *
+     * <p>The trip is reconstructed and becomes the current trip only after it
+     * has loaded successfully.</p>
+     *
+     * @param fileName the name entered by the user
+     * @return the saved route, or {@code null} if it cannot be loaded
+     */
+    public RouteData loadRoute(String fileName) {
+        if (isBlank(fileName)) {
+            lastLoadError = "Trip filename is required.";
+            return null;
+        }
+
+        String key = fileName.trim();
+        RouteData cached = savedTrips.get(key);
+
+        if (cached != null) {
+            currentTrip = tripFromRoute(cached, key);
+            lastLoadError = null;
+            return cached;
+        }
+
+        Trip loaded = loadTripFromDisk(key);
+
+        if (loaded == null) {
+            return null;
+        }
+
+        currentTrip = loaded;
+        return routeFromTrip(loaded);
+    }
+
+    /**
      * Loads a trip from its saved text file.
      *
      * <p>This matches the LOAD TRIP sequence from page 8. The file is read
@@ -273,34 +389,57 @@ public class Coordinator {
      * @return a summary for the UI, or a failure message
      */
     public String loadTrip(String tripName) {
-        if (tripName == null || tripName.trim().isEmpty()) {
+        if (isBlank(tripName)) {
             return "Enter a trip name to load.";
         }
 
-        File file = new File(Trip.fileNameFor(tripName));
+        Trip loaded = loadTripFromDisk(tripName.trim());
 
-        if (!file.isFile()) {
-            return "Trip file not found: " + file.getName() + ".";
+        if (loaded == null) {
+            return lastLoadError == null
+                    ? "Could not load trip."
+                    : lastLoadError;
         }
 
-        try (Scanner scanner = new Scanner(file,
-                StandardCharsets.UTF_8.name())) {
-            Trip loaded = new Trip(tripName.trim());
-            String summary = loaded.load(scanner);
-            currentTrip = loaded;
-            return summary;
-        } catch (IOException ex) {
-            return "Could not read trip file: " + file.getName() + ".";
-        } catch (RuntimeException ex) {
-            return "Could not load trip: " + ex.getMessage();
+        currentTrip = loaded;
+        return "Loaded trip \"" + loaded.getTripName() + "\": "
+                + loaded.getCityCount() + " cities, "
+                + loaded.getRouteSegmentCount() + " route segments, "
+                + loaded.getTotalTravelTime() + " minutes driving, "
+                + loaded.getTotalStopTime() + " minutes stopping.";
+    }
+
+    /**
+     * Returns the error from the most recent load request.
+     *
+     * @return the error message, or {@code null} when loading succeeded
+     */
+    public String getLastLoadError() {
+        return lastLoadError;
+    }
+
+    /**
+     * Returns a message describing the current trip's state.
+     *
+     * @return a short summary, or a message when no trip exists
+     */
+    public String getTripSummary() {
+        if (currentTrip == null) {
+            return "No current trip.";
         }
+
+        return "Trip \"" + currentTrip.getTripName() + "\": "
+                + currentTrip.getCityCount() + " cities, "
+                + currentTrip.getRouteSegmentCount() + " route segments, "
+                + currentTrip.getTotalTravelTime() + " minutes driving, "
+                + currentTrip.getTotalStopTime() + " minutes stopping.";
     }
 
     /**
      * Dummy version of the REVERSE TRIP sequence from page 9.
      */
     public void reverseTrip() {
-        // Submission 5 dummy: reversing is not implemented.
+        // Reversing is not implemented yet.
     }
 
     /**
@@ -309,82 +448,166 @@ public class Coordinator {
      * @param var the variability percentage
      */
     public void setPercVar(float var) {
-        // Submission 5 dummy: variability is not implemented.
+        // Variability is not implemented yet.
     }
 
     /**
-     * Generates the weather-plan rows used by the existing JavaFX UI.
+     * Reads a trip file without changing the current trip.
      *
-     * <p>This mirrors the REQUEST FORECAST FOR TRIP sequence. The rows now
-     * come from the trip's calculated arrival times and live Environment
-     * Canada forecasts. If no usable trip exists, an empty list is returned
-     * so the UI can display its existing "no forecast" state.</p>
-     *
-     * @param startTime user-selected departure date and time
-     * @return one row per city, or an empty list when forecasting is not
-     *         possible
+     * @param tripName the trip name
+     * @return the loaded trip, or {@code null} when it cannot be read
      */
-    public List<WeatherEntry> getForecast(LocalDateTime startTime) {
-        List<WeatherEntry> entries = new ArrayList<>();
+    private Trip loadTripFromDisk(String tripName) {
+        lastLoadError = null;
+        File file = new File(Trip.fileNameFor(tripName));
 
-        if (currentTrip == null || currentTrip.getCityCount() == 0
-                || startTime == null) {
-            return entries;
+        if (!file.isFile()) {
+            lastLoadError = "Trip file not found: " + file.getName() + ".";
+            return null;
         }
 
-        try {
-            ForecastPlan plan = currentTrip.generateForecastPlan(
-                    startTime.toString(), 0f, envCanConnector);
-
-            for (ForecastPlan.Entry entry : plan.getEntries()) {
-                entries.add(new WeatherEntry(entry.getCityName(),
-                        entry.getArrivalTime(), entry.getProbability(),
-                        entry.getForecastInfo()));
-            }
+        try (Scanner scanner = new Scanner(file,
+                StandardCharsets.UTF_8.name())) {
+            Trip loaded = new Trip(tripName);
+            loaded.load(scanner);
+            return loaded;
+        } catch (IOException ex) {
+            lastLoadError = "Could not read trip file: "
+                    + file.getName() + ".";
+            return null;
         } catch (RuntimeException ex) {
-            // Keep the UI-safe empty-list contract when the plan cannot be
-            // built. Individual forecast failures are already represented as
-            // unavailable entries by Trip.
-        }
-
-        return entries;
-    }
-
-    /**
-     * Ensures a current trip exists.
-     *
-     * @throws IllegalStateException when no trip has been started
-     */
-    private void requireCurrentTrip() {
-        if (currentTrip == null) {
-            throw new IllegalStateException("Start a trip first.");
+            lastLoadError = "Could not load trip: " + ex.getMessage();
+            return null;
         }
     }
 
     /**
-     * Ensures the current trip already has an origin city.
+     * Builds a trip from route information collected by the UI.
      *
-     * @throws IllegalStateException when there is no origin city
+     * @param route the route information
+     * @param tripName the name to give the trip
+     * @return the reconstructed trip
      */
-    private void requireOrigin() {
-        if (currentTrip.getCityCount() == 0) {
-            throw new IllegalStateException("Add an origin city first.");
+    private Trip tripFromRoute(RouteData route, String tripName) {
+        Trip trip = new Trip(tripName);
+        trip.addOrigin(route.getOrigin());
+
+        for (RouteStop stop : route.getStops()) {
+            trip.addCity(stop.getCityName(), stop.getTravelMinutes(), 0);
+            trip.addStop(stop.getCityName(), stop.getStopMinutes());
+        }
+
+        trip.addCity(route.getDestination(), route.getFinalTravelMinutes(), 0);
+        return trip;
+    }
+
+    /**
+     * Converts a trip into the route information used by the UI.
+     *
+     * @param trip the trip to convert
+     * @return the route information, or {@code null} for an empty trip
+     */
+    private RouteData routeFromTrip(Trip trip) {
+        if (trip.getCityCount() == 0) {
+            return null;
+        }
+
+        int last = trip.getCityCount() - 1;
+        String origin = trip.getCity(0).getName();
+        String destination = trip.getCity(last).getName();
+        int finalTravel = last > 0 && last - 1 < trip.getRouteSegmentCount()
+                ? trip.getRouteSegment(last - 1).getTravelTime()
+                : 0;
+        List<RouteStop> stops = new ArrayList<RouteStop>();
+
+        for (int i = 1; i < last; i++) {
+            int travel = i - 1 < trip.getRouteSegmentCount()
+                    ? trip.getRouteSegment(i - 1).getTravelTime()
+                    : 0;
+            stops.add(new RouteStop(trip.getCity(i).getName(), travel,
+                    trip.getCity(i).getStopDuration()));
+        }
+
+        return new RouteData(origin, destination, finalTravel, stops);
+    }
+
+    /**
+     * Checks whether text is null or blank.
+     *
+     * @param text the text to check
+     * @return true when it is null, empty, or only whitespace
+     */
+    private boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
+    }
+
+    /**
+     * One intermediate city captured for saving/loading.
+     *
+     * <p>Keeps the city name, the travel time to that city, and the stop
+     * duration at that city.</p>
+     */
+    public static final class RouteStop {
+        private final String cityName;
+        private final int travelMinutes;
+        private final int stopMinutes;
+
+        public RouteStop(String cityName, int travelMinutes, int stopMinutes) {
+            this.cityName = cityName;
+            this.travelMinutes = travelMinutes;
+            this.stopMinutes = stopMinutes;
+        }
+
+        public String getCityName() {
+            return cityName;
+        }
+
+        public int getTravelMinutes() {
+            return travelMinutes;
+        }
+
+        public int getStopMinutes() {
+            return stopMinutes;
         }
     }
 
     /**
-     * Validates a city through the Environment Canada connector.
+     * Route information passed between the UI and the Coordinator for
+     * saving and loading.
      *
-     * @param cityName the city name to check
-     * @throws IllegalArgumentException when the name is blank or not found
+     * <p>The ordered stop list preserves intermediate cities in entered order,
+     * along with each city's travel and stop durations.</p>
      */
-    private void requireValidCity(String cityName) {
-        if (cityName == null || cityName.trim().isEmpty()) {
-            throw new IllegalArgumentException("Enter a city name.");
+    public static final class RouteData {
+        private final String origin;
+        private final String destination;
+        private final int finalTravelMinutes;
+        private final List<RouteStop> stops;
+
+        public RouteData(String origin, String destination, int finalTravelMinutes,
+                List<RouteStop> stops) {
+            this.origin = origin;
+            this.destination = destination;
+            this.finalTravelMinutes = finalTravelMinutes;
+            this.stops = stops == null
+                    ? new ArrayList<RouteStop>()
+                    : new ArrayList<RouteStop>(stops);
         }
-        if (!envCanConnector.validateCity(cityName.trim())) {
-            throw new IllegalArgumentException(
-                    "Invalid city: " + cityName + ".");
+
+        public String getOrigin() {
+            return origin;
+        }
+
+        public String getDestination() {
+            return destination;
+        }
+
+        public int getFinalTravelMinutes() {
+            return finalTravelMinutes;
+        }
+
+        public List<RouteStop> getStops() {
+            return new ArrayList<RouteStop>(stops);
         }
     }
 
@@ -463,5 +686,4 @@ public class Coordinator {
             return forecastInfo;
         }
     }
-
 }

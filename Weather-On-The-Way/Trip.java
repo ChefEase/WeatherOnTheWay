@@ -57,6 +57,8 @@ public class Trip {
     private String tripName;
     private City prevCity;
     private String lastStartTime;
+    private City startCity;
+    private City destCity;
 
     /**
      * Creates a new trip with empty collections.
@@ -72,6 +74,8 @@ public class Trip {
         this.forecastPlan = new ForecastPlan();
         this.prevCity = null;
         this.lastStartTime = null;
+        this.startCity = null;
+        this.destCity = null;
     }
 
     /**
@@ -83,9 +87,9 @@ public class Trip {
      * @param cityName the starting city name
      */
     public void addOrigin(String cityName) {
-        City origin = new City(cityName);
-        cities.add(origin);
-        prevCity = origin;
+        startCity = new City(cityName);
+        cities.add(startCity);
+        prevCity = startCity;
     }
 
     /**
@@ -96,7 +100,7 @@ public class Trip {
      * calculation.</p>
      *
      * @param cityName the city name
-     * @param travelTime the travel time for the leg
+     * @param travelTime the travel time for the leg, in minutes
      * @param timeZoneChange the time-zone change for the leg
      */
     public void addCity(String cityName, int travelTime, int timeZoneChange) {
@@ -108,6 +112,7 @@ public class Trip {
                     timeZoneChange));
         }
 
+        destCity = city;
         prevCity = city;
     }
 
@@ -130,6 +135,24 @@ public class Trip {
 
         city.setStop(duration);
         return true;
+    }
+
+    /**
+     * Returns the cities in the order they were entered.
+     *
+     * @return a copy of the ordered city list
+     */
+    public ArrayList<City> getCities() {
+        return new ArrayList<City>(cities);
+    }
+
+    /**
+     * Returns the route segments in the order they were entered.
+     *
+     * @return a copy of the ordered segment list
+     */
+    public ArrayList<RouteSegment> getRouteSegments() {
+        return new ArrayList<RouteSegment>(routeSegments);
     }
 
     /**
