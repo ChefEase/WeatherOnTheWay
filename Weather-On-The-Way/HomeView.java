@@ -108,7 +108,7 @@ public class HomeView extends StackPane {
 
         ScrollPane scroller = new ScrollPane(createMainPanel());
         scroller.setFitToWidth(true);
-        scroller.setFitToHeight(true);
+        scroller.setFitToHeight(false);
         scroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
         scroller.setPannable(true);
@@ -282,23 +282,12 @@ public class HomeView extends StackPane {
                 saveLoadRow,
                 savedTripMessage);
 
-        Button checkWeatherButton = new Button("Get weather forecast");
-        checkWeatherButton.setDefaultButton(true);
-        checkWeatherButton.setMaxWidth(Double.MAX_VALUE);
-        checkWeatherButton.setPrefHeight(44);
-        checkWeatherButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 13));
-        checkWeatherButton.setStyle(PRIMARY_BUTTON_STYLE);
-        checkWeatherButton.setOnAction(event -> handleCheckWeather());
-
-        VBox action = new VBox(7, checkWeatherButton, routeMessage);
-
         VBox panel = new VBox(12,
                 heading,
                 routeSection,
                 departureSection,
                 stopsSection,
-                savedTripsSection,
-                action);
+                savedTripsSection);
         panel.setPadding(new Insets(18, 26, 18, 26));
         panel.setMinWidth(360);
         panel.setPrefWidth(390);
@@ -889,7 +878,7 @@ public class HomeView extends StackPane {
         }
     }
 
-    private HBox createFooter() {
+    private VBox createFooter() {
         Label left = new Label("Weather On The Way");
         left.setFont(Font.font(FONT_FAMILY, 10));
         left.setStyle("-fx-text-fill: " + FAINT + ";");
@@ -901,9 +890,29 @@ public class HomeView extends StackPane {
         right.setFont(Font.font(FONT_FAMILY, 10));
         right.setStyle("-fx-text-fill: " + FAINT + ";");
 
-        HBox footer = new HBox(10, left, spacer, right);
-        footer.setAlignment(Pos.CENTER_LEFT);
-        footer.setPadding(new Insets(0, 2, 0, 2));
+        HBox metaRow = new HBox(10, left, spacer, right);
+        metaRow.setAlignment(Pos.CENTER_LEFT);
+
+        // Keep the main action outside the scrolling area so it is always
+        // reachable, even on small screens or when the route form is tall.
+        Button checkWeatherButton = new Button("Get weather forecast");
+        checkWeatherButton.setDefaultButton(true);
+        checkWeatherButton.setPrefWidth(280);
+        checkWeatherButton.setPrefHeight(44);
+        checkWeatherButton.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 13));
+        checkWeatherButton.setStyle(PRIMARY_BUTTON_STYLE);
+        checkWeatherButton.setOnAction(event -> handleCheckWeather());
+
+        routeMessage.setMaxWidth(420);
+        VBox action = new VBox(7, checkWeatherButton, routeMessage);
+        action.setAlignment(Pos.CENTER_RIGHT);
+        action.setMaxWidth(420);
+
+        HBox actionRow = new HBox(action);
+        actionRow.setAlignment(Pos.CENTER_RIGHT);
+
+        VBox footer = new VBox(8, actionRow, metaRow);
+        footer.setPadding(new Insets(8, 2, 0, 2));
         return footer;
     }
 }
