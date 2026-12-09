@@ -1,15 +1,14 @@
 /**
  * A city used in a trip.
  *
- * <p>This class follows the City lifeline used in Subm4_solution.pdf pages
- * 4, 5, 6, 12 and 13. It stores the city name, its validation state, the stop
- * duration, and the arrival times that the RouteSegment will set later.</p>
- *
- * <p>Submission 5: the methods are intentionally simple/dummy. There is no
- * real weather lookup, arrival-time calculation, time-zone handling, or
- * persistence here.</p>
+ * <p>A city stores its name, whether the name is valid, the time spent
+ * stopped there, and the arrival-time information calculated for it. The
+ * arrival values are display strings so the UI can show either an exact time
+ * or an arrival range without knowing how the values were produced.</p>
  */
 public class City {
+
+    private static final String NOT_CALCULATED = "Not calculated";
 
     private String cityName;
     private boolean isValid;
@@ -23,25 +22,43 @@ public class City {
      * @param cityName the name of the city
      */
     public City(String cityName) {
-        this.cityName = cityName;
-        this.isValid = cityName != null && !cityName.trim().isEmpty();
+        this.cityName = cityName == null ? "" : cityName.trim();
+        this.isValid = !this.cityName.isEmpty();
         this.stopDuration = 0;
-        this.arrivalTime = "Not calculated";
-        this.maxArrivalTime = "Not calculated";
+        this.arrivalTime = NOT_CALCULATED;
+        this.maxArrivalTime = NOT_CALCULATED;
     }
 
     /**
-     * Dummy validation for Submission 5.
+     * Validates and stores a city name.
      *
-     * <p>Page 4 validates a city through the weather connectors. For now this
-     * simply checks that the name is not blank; no web service is called.</p>
+     * <p>A city name is valid when it contains at least one visible
+     * character. The name is trimmed before it is stored so that accidental
+     * leading and trailing spaces do not create different city names.</p>
      *
      * @param name the city name to validate
      * @return true when the name is not blank
      */
     public boolean validateCity(String name) {
-        this.isValid = name != null && !name.trim().isEmpty();
-        return this.isValid;
+        String trimmed = name == null ? "" : name.trim();
+
+        if (trimmed.isEmpty()) {
+            this.isValid = false;
+            return false;
+        }
+
+        this.cityName = trimmed;
+        this.isValid = true;
+        return true;
+    }
+
+    /**
+     * Returns whether this city currently has a valid name.
+     *
+     * @return true when the city name is valid
+     */
+    public boolean isValid() {
+        return isValid;
     }
 
     /**
@@ -56,52 +73,61 @@ public class City {
     /**
      * Stores the stop duration for this city.
      *
-     * @param duration the stop duration
+     * @param duration the stop duration in minutes
+     * @throws IllegalArgumentException when the duration is negative
      */
     public void setStop(int duration) {
+        if (duration < 0) {
+            throw new IllegalArgumentException(
+                    "Stop duration cannot be negative.");
+        }
         this.stopDuration = duration;
     }
 
     /**
      * Returns the stop duration used when calculating travel times.
      *
-     * @return the stop duration
+     * @return the stop duration in minutes
      */
     public int getStopDuration() {
         return stopDuration;
     }
 
     /**
-     * Stores a dummy arrival time.
+     * Stores the calculated arrival time.
      *
      * @param arrival the arrival time to display
      */
     public void setArrivalTime(String arrival) {
-        this.arrivalTime = arrival;
+        this.arrivalTime = arrival == null || arrival.trim().isEmpty()
+                ? NOT_CALCULATED
+                : arrival.trim();
     }
 
     /**
-     * Returns the dummy arrival time.
+     * Returns the calculated arrival time.
      *
-     * @return the arrival time
+     * @return the arrival time to display
      */
     public String getArrivalTime() {
         return arrivalTime;
     }
 
     /**
-     * Stores a dummy maximum arrival time.
+     * Stores the latest arrival time in the variability range.
      *
      * @param maxTime the maximum arrival time to display
      */
     public void setMaxArrivalTime(String maxTime) {
-        this.maxArrivalTime = maxTime;
+        this.maxArrivalTime = maxTime == null || maxTime.trim().isEmpty()
+                ? NOT_CALCULATED
+                : maxTime.trim();
     }
 
     /**
-     * Returns the dummy maximum arrival time.
+     * Returns the latest arrival time in the variability range.
      *
-     * @return the maximum arrival time
+     * @return the maximum arrival time to display
      */
     public String getMaxArrivalTime() {
         return maxArrivalTime;
