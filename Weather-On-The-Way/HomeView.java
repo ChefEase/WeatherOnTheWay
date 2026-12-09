@@ -523,7 +523,7 @@ public class HomeView extends StackPane {
             return;
         }
 
-        Coordinator.RouteData route = coordinator.loadTrip(fileName);
+        Coordinator.RouteData route = coordinator.loadRoute(fileName);
         if (route == null) {
             showMessage(savedTripMessage,
                     "No saved trip named " + fileName + ".", true);
@@ -776,7 +776,7 @@ public class HomeView extends StackPane {
         VBox time = new VBox(2, arrival, arrivalCaption);
         time.setMinWidth(74);
 
-        Label chance = new Label(entry.getRainChancePercent() + "%");
+        Label chance = new Label(entry.getRainChanceText());
         chance.setFont(Font.font(FONT_FAMILY, FontWeight.BOLD, 15));
         chance.setStyle("-fx-background-color: #f0f9ff;"
                 + "-fx-text-fill: " + ACCENT_DARK + ";"

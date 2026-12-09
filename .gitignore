@@ -1,0 +1,7 @@
+# Compiled Java bytecode
+*.class
+
+# BlueJ generated/compiled artifacts
+*.ctxt
+*.pkg
+bluej.*

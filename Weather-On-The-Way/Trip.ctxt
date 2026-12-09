@@ -1,5 +1,5 @@
 #BlueJ class context
-#Mon Nov 30 20:30:18 AST 2026
+#Sun Dec 06 23:32:38 AST 2026
 comment0.target=Trip
 comment0.text=\r\n A trip with cities, route segments, and a forecast plan.\r\n\r\n <p>This class follows the Trip details on page 16 of\r\n Subm4_solution.pdf and the Trip lifeline used on pages 3 to 14. It keeps\r\n the required collections, the forecast plan, the trip name, and the\r\n previous city.</p>\r\n\r\n <p>Submission 5\: the operational methods are deliberately dummy methods.\r\n There is no real city management, saving/loading, arrival-time calculation,\r\n reversing, variability handling, or time-zone logic yet.</p>\r\n
 comment1.params=tripName
